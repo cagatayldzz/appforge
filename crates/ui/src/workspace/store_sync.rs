@@ -84,6 +84,15 @@ impl Workspace {
       Self::error(window, cx, tr(l, "enterTheAppId"));
       return;
     }
+    let form = self.listings.of(platform);
+    let (name, short, description) = (read_input(&form.name, cx), read_input(&form.short_description, cx), read_area(&form.description, cx));
+    let (name_limit, description_limit) = (crate::listing_view::NAME_LIMIT, crate::listing_view::DESCRIPTION_LIMIT);
+    let short_limit = crate::listing_view::short_description_limit(platform);
+    if name.chars().count() > name_limit || short.chars().count() > short_limit || description.chars().count() > description_limit {
+      let limits = [name_limit, short_limit, description_limit].map(|limit| limit.to_string());
+      Self::error(window, cx, trf(l, "overStoreLimit", &[platform.label(), &limits[0], &limits[1], &limits[2]]));
+      return;
+    }
     let workspace = cx.entity();
     let (store, effect) = match platform {
       Platform::Ios => ("App Store Connect", tr(l, "updateStoreEffectIos")),

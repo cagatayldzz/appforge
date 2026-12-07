@@ -12,6 +12,15 @@ mod updates;
 
 pub use categories::Platform;
 
+/// Which platforms the listing form shows: both stacked, or one.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ListingTab {
+  #[default]
+  All,
+  Ios,
+  Android,
+}
+
 /// Which categories the home page lists.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum HomeFilter {
@@ -110,7 +119,7 @@ pub struct Chat {
   pub scroll: ScrollHandle,
 }
 
-/// The fields of the store listing of one platform of the open category.
+/// The fields of the store listing. The text fields of `Listings::ios` are shared by both platforms; each platform has its own app id.
 pub struct ListingForm {
   pub name: Entity<InputState>,
   pub short_description: Entity<InputState>,
@@ -177,8 +186,12 @@ pub struct Workspace {
   /// The tab of the home page.
   pub home_filter: HomeFilter,
   pub category_name: Entity<InputState>,
-  /// The listing fields of each platform; both show side by side.
+  /// The listing fields of each platform.
   pub listings: Listings,
+  /// Which platforms the listing form shows.
+  pub listing_tab: ListingTab,
+  /// The explanations of what differs between the stores that are open under their field (`<platform>-<field>`).
+  pub open_notes: Vec<SharedString>,
   /// A listing is being read from its store (iOS, Android).
   pub store_loading: [bool; 2],
   pub show_settings: bool,
@@ -288,6 +301,8 @@ impl Workspace {
       home_filter: HomeFilter::default(),
       category_name: cx.new(|cx| InputState::new(window, cx)),
       listings,
+      listing_tab: ListingTab::default(),
+      open_notes: Vec::new(),
       store_loading: [false; 2],
       show_settings: false,
       settings_page: SettingsPage::General,

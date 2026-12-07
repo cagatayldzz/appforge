@@ -183,7 +183,7 @@ impl Workspace {
     }
   }
 
-  /// The sidebar of a category: its name with an edit button, the page menu and where each store's listing is loaded from.
+  /// The sidebar of a category: its name with an edit button, and the page menu.
   pub(crate) fn category_sidebar_content(&mut self, cx: &mut Context<Self>) -> (AnyElement, Vec<AnyElement>) {
     let l = self.settings.language;
     if self.needs_setup() {
@@ -229,6 +229,6 @@ impl Workspace {
         cx.notify();
       }))
       .into_any_element();
-    (header, vec![store_details, self.store_sources(cx)])
+    (header, vec![store_details])
   }
 }

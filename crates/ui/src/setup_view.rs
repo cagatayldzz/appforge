@@ -21,8 +21,13 @@ impl Workspace {
   /// The edit page: the name of the category, and deleting it.
   pub(crate) fn render_category_edit(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
     let l = self.settings.language;
-    let body =
-      v_flex().py_6().gap_4().child(text_field(tr(l, "categoryName"), &self.category_name, None, cx)).child(self.folder_rows(cx)).child(
+    let body = v_flex()
+      .py_6()
+      .gap_4()
+      .child(text_field(tr(l, "categoryName"), &self.category_name, None, cx))
+      .child(self.folder_rows(cx))
+      .child(self.store_sources(cx))
+      .child(
         h_flex()
           .justify_between()
           .child(

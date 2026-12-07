@@ -161,5 +161,9 @@
   "updateStoreEffectIos": "Ad, alt başlık ve açıklama App Store Connect'e gönderilir ve hazırlanan sürüme kaydedilir. Müşteriler, bu sürümü incelemeye gönderdiğinde görür.",
   "updateStoreEffectAndroid": "Ad, kısa açıklama ve tam açıklama Google Play'e gönderilir ve hemen yayınlanır. Servis hesabının mağaza girişini düzenleme izni olmalı.",
   "storeUpdated": "{} bilgileri mağazada güncellendi.",
-  "storeUpdateFailed": "Mağaza güncellenmedi. {}"
+  "storeUpdateFailed": "Mağaza güncellenmedi. {}",
+  "overStoreLimit": "Metin {} için çok uzun: ad en çok {}, kısa açıklama {} ve tam açıklama {} karakter olabilir.",
+  "noteShortIos": "App Store'da bu alan alt başlıktır: en çok 30 karakter. Google Play'de kısa açıklama 80 karakterdir.",
+  "noteShortAndroid": "Google Play'de bu alan kısa açıklamadır: en çok 80 karakter. App Store alt başlığı yalnızca 30 karakterdir.",
+  "whatDiffers": "Mağazalar arasındaki fark"
 }

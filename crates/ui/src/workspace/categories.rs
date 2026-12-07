@@ -51,7 +51,7 @@ impl Workspace {
     })
   }
 
-  /// Puts the saved listings of the open category into the fields of both platforms.
+  /// Puts the saved listing of each platform into its fields.
   pub(crate) fn fill_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     for platform in [Platform::Ios, Platform::Android] {
       let Some(listing) = self.listing_of(platform).cloned() else { return };
@@ -106,6 +106,10 @@ impl Workspace {
       Self::error(window, cx, tr(self.settings.language, "enterACategoryName"));
       return;
     }
+    // The bundle id and package name are edited on the same page.
+    for platform in [Platform::Ios, Platform::Android] {
+      self.commit_listing_fields(platform, window, cx);
+    }
     let Some(id) = self.selected_category.clone() else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
       category.name = name;
@@ -115,13 +119,15 @@ impl Workspace {
     cx.notify();
   }
 
-  /// Keeps what is typed in the listing fields of `platform` with the open category.
-  pub(crate) fn save_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
-    self.commit_listing_fields(platform, window, cx);
-    Self::success(window, cx, trf(self.settings.language, "listingSavedFor", &[platform.label()]));
+  /// Save: the typed text of both platforms goes into `settings.json`.
+  pub(crate) fn save_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    for platform in [Platform::Ios, Platform::Android] {
+      self.commit_listing_fields(platform, window, cx);
+    }
+    Self::success(window, cx, tr(self.settings.language, "listingSaved"));
   }
 
-  /// Moves what is typed in the fields of `platform` into the settings, without a notification.
+  /// Moves the typed text and the app id of `platform` into the settings, without a notification.
   pub(crate) fn commit_listing_fields(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     let form = self.listings.of(platform);
     let (name, short_description, description, app_id) =
@@ -132,6 +138,15 @@ impl Workspace {
       listing.description = description;
       listing.app_id = app_id;
     });
+  }
+
+  /// Opens or closes the explanation of what differs between the stores under a field.
+  pub(crate) fn toggle_note(&mut self, key: SharedString, cx: &mut Context<Self>) {
+    match self.open_notes.iter().position(|open| *open == key) {
+      Some(index) => drop(self.open_notes.remove(index)),
+      None => self.open_notes.push(key),
+    }
+    cx.notify();
   }
 
   pub(super) fn update_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {

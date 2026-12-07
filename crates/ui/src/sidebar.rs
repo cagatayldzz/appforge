@@ -84,6 +84,7 @@ impl Workspace {
   pub(crate) fn render_sidebar(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
     let c = colors(cx);
     let l = self.settings.language;
+    let footer = (!self.show_settings && !self.needs_setup() && !self.editing_category).then(|| self.listing_buttons(cx));
     let (header, rows) = if self.show_settings {
       let title = h_flex()
         .h_10()
@@ -105,6 +106,7 @@ impl Workspace {
       .border_color(c.border)
       .child(header)
       .child(v_flex().id("sidebar-list").flex_1().min_h_0().px_2().pt_2().gap_0p5().overflow_y_scrollbar().children(rows))
+      .children(footer)
   }
 
   fn settings_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {

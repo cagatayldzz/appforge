@@ -6,7 +6,7 @@ use crate::theme::{avatar_color, colors, Colors, FONT_SIZE, FONT_SIZE_SM};
 use gpui_kit::{
   component::{
     h_flex,
-    input::{Input, InputState, Textarea, TextareaState},
+    input::{Input, InputState},
     label::Label,
     tooltip::Tooltip,
     v_flex, ActiveTheme, Icon, IconName,
@@ -38,10 +38,6 @@ impl From<SharedString> for FieldLabel {
   }
 }
 
-pub(crate) fn required(text: SharedString) -> FieldLabel {
-  FieldLabel { text, required: true }
-}
-
 pub(crate) fn required_mark(cx: &App) -> impl IntoElement {
   div().text_color(colors(cx).danger).child("*")
 }
@@ -51,16 +47,21 @@ fn labelled(id: EntityId, label: FieldLabel, counter: Option<impl IntoElement>, 
   v_flex().gap_1().child(h_flex().justify_between().child(title).children(counter)).child(input)
 }
 
+/// A field whose header (label, icons) the caller builds; the counter shows at the right.
+pub(crate) fn field_with_header(
+  header: impl IntoElement,
+  length: usize,
+  limit: Option<usize>,
+  input: impl IntoElement,
+  cx: &App,
+) -> impl IntoElement {
+  v_flex().gap_1().child(h_flex().justify_between().items_center().child(header).children(counter(length, limit, cx))).child(input)
+}
+
 /// A one-line field. `limit` shows a live character counter.
 pub fn text_field(label: impl Into<FieldLabel>, input: &Entity<InputState>, limit: Option<usize>, cx: &App) -> impl IntoElement {
   let length = input.read(cx).value().chars().count();
   labelled(input.entity_id(), label.into(), counter(length, limit, cx), Input::new(input), cx)
-}
-
-/// A multi-line field.
-pub fn area_field(label: impl Into<FieldLabel>, input: &Entity<TextareaState>, limit: Option<usize>, cx: &App) -> impl IntoElement {
-  let length = input.read(cx).value().chars().count();
-  labelled(input.entity_id(), label.into(), counter(length, limit, cx), Textarea::new(input), cx)
 }
 
 pub(crate) fn centered_with_width(child: impl IntoElement, width: impl Into<Length>) -> Div {

@@ -161,5 +161,9 @@
   "updateStoreEffectIos": "The name, subtitle and description are sent to App Store Connect and saved to the version that is in preparation. Customers see them when you submit that version for review.",
   "updateStoreEffectAndroid": "The name, short description and full description are sent to Google Play and published right away. Your service account needs permission to edit the store listing.",
   "storeUpdated": "The {} listing was updated in the store.",
-  "storeUpdateFailed": "The store was not updated. {}"
+  "storeUpdateFailed": "The store was not updated. {}",
+  "overStoreLimit": "The text is too long for {}: the name allows {} characters, the short description {} and the full description {}.",
+  "noteShortIos": "On the App Store this is the subtitle: up to 30 characters. Google Play allows 80 for its short description.",
+  "noteShortAndroid": "On Google Play this is the short description: up to 80 characters. The App Store subtitle allows only 30.",
+  "whatDiffers": "What differs between the stores"
 }
