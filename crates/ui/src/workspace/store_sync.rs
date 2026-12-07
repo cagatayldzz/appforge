@@ -8,6 +8,15 @@ use gpui_kit::component::{
 };
 
 impl Workspace {
+  /// Reads the listing from the store when the id in the field is new (typed, not yet loaded), so no button has to be pressed.
+  pub fn load_changed_app_id(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    let typed = read_input(&self.listings.of(platform).app_id, cx);
+    let loaded = self.listing_of(platform).map(|listing| listing.app_id.clone()).unwrap_or_default();
+    if !typed.is_empty() && typed != loaded && !self.store_loading[platform.index()] && self.selected_category.is_some() {
+      self.load_from_store(platform, window, cx);
+    }
+  }
+
   /// Reads the listing of the app named in the "bundle id / package name" field from its store and fills the fields.
   pub fn load_from_store(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     let l = self.settings.language;

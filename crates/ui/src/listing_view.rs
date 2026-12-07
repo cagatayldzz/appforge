@@ -319,16 +319,6 @@ impl Workspace {
         .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, id_label)))
         .child(Input::new(&self.listings.of(platform).app_id).small())
         .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, id_hint)))
-        .child(
-          Button::new(SharedString::from(format!("load-from-store-{label}")))
-            .icon(Icon::new(IconName::ArrowDown))
-            .label(tr(l, "loadFromStore"))
-            .outline()
-            .small()
-            .w_full()
-            .loading(self.store_loading[platform.index()])
-            .on_click(cx.listener(move |this, _, window, cx| this.load_from_store(platform, window, cx))),
-        )
     });
     v_flex()
       .w_full()

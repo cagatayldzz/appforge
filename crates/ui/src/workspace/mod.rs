@@ -262,6 +262,14 @@ impl Workspace {
     let (ios_listing, mut listing_subscriptions) = new_listing_form(window, cx);
     let (android_listing, android_subscriptions) = new_listing_form(window, cx);
     listing_subscriptions.extend(android_subscriptions);
+    // A bundle id or package name that was typed is read from its store as soon as the field is left or Enter is pressed.
+    for (platform, field) in [(Platform::Ios, ios_listing.app_id.clone()), (Platform::Android, android_listing.app_id.clone())] {
+      listing_subscriptions.push(cx.subscribe_in(&field, window, move |this, _, event: &InputEvent, window, cx| {
+        if matches!(event, InputEvent::Blur | InputEvent::PressEnter { .. }) {
+          this.load_changed_app_id(platform, window, cx);
+        }
+      }));
+    }
     let listings = Listings { ios: ios_listing, android: android_listing };
     let language_names: Vec<SharedString> = Language::ALL.iter().map(|language| SharedString::new_static(language.native_name())).collect();
     let selected_language = Language::ALL.iter().position(|language| *language == settings.language).map(IndexPath::new);
