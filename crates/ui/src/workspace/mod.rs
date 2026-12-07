@@ -279,10 +279,6 @@ impl Workspace {
         "The settings file could not be read, so nothing will be saved. Fix or remove settings.json in the data folder and restart AppForge.".into(),
       );
     }
-    this.select_category("c1".into(), window, cx);
-    this.chat.open = true;
-    this.chat.messages.push(ChatMessage { from_user: true, text: "Shorten my description".into() });
-    this.chat.messages.push(ChatMessage { from_user: false, text: "Sure, paste it here.".into() });
     crate::theme::apply_theme(window, cx);
     if !this.settings.skip_update_check_on_launch {
       this.check_updates(false, window, cx);

@@ -3,20 +3,22 @@
 AppForge is a Rust Cargo workspace. The executable in `apps/appforge` calls `appforge-app`, which initializes GPUI Kit and opens an `appforge-ui` workspace. GPUI Kit uses the `gpui-fast` backend.
 
 ```
-apps/appforge → app → ui → appstore
+apps/appforge → app → ui → ai
+                         → appstore
                          → storage
                          → updater
 ```
 
-`appstore`, `storage` and `updater` never depend on the interface and are tested without a window. Their calls are blocking, so the interface runs them on a background task and never waits for them on its own thread.
+`ai`, `appstore`, `storage` and `updater` never depend on the interface and are tested without a window. Their calls are blocking, so the interface runs them on a background task and never waits for them on its own thread.
 
 ## Crates
 
 | Crate | Responsibility |
 | --- | --- |
+| `ai` | Blocking OpenAI and Claude client (API key): `chat` sends a conversation and returns plain text; the provider and model list live here. |
 | `appstore` | Blocking App Store Connect API client: ES256 token from the API key, key validation and the `verify` call the Connections page uses. The rest of the client (apps, listings, distribution, pricing, reviews) is kept for the store features that come back later. |
 | `storage` | The data directory: `settings.json` (language, App Store Connect ids, the Google Play service account email, the categories with their store listings, the window as it was left) and the secrets (`SecretStore`: the Keychain, or a private file in development builds). |
-| `ui` | The window: the categories, their store listings and Settings (General, Connections, About). |
+| `ui` | The window: the categories, their store listings and Settings (General, Connections, AI, About). |
 | `updater` | Checks GitHub releases, verifies and stages macOS app bundles, and replaces the installed bundle on restart. The UI runs its blocking calls on background tasks. |
 | `app` | Startup: the window (opened the way it was left), key bindings and the menu. |
 
@@ -47,6 +49,7 @@ A title band (drag area, the rail color, 40 px, with the window buttons centered
 - The **home page** has tabs (All, Active, Removed). Deleting a category only marks it removed (`removed` in `settings.json`): it leaves the activity bar and the Active tab, and a right click on it in the Removed tab restores it (`RestoreCategory`). The grid: a grid of category cards. A card shows the Apple and Android logos, each with a check when that platform is active (it has a project folder) and a cross when it is not. A card opens the category; a right click on a card or on its avatar in the activity bar offers Delete (the `DeleteCategory` action), which always asks in a dialog first.
 - A new category first shows its **setup screen**: the sidebar holds its avatar, name and a line of help, and the main area has a switch for one folder shared by both apps (off by default), the project folder of iOS and of Android (or the one shared folder), and a Complete button. Complete opens the listing.
 - A **category**: the compact sidebar (240 px) holds its name with an edit button and a menu (`Select`) to choose iOS or Android; the main area shows the store listing of the platform that is chosen. The listing holds the fields both stores require, which are the app name (30 characters), a short description (30 on the App Store, where it is the subtitle; 80 on Google Play), the full description (4,000) and a header image (the feature graphic on Google Play). They are kept per platform in `settings.json`; nothing is sent to a store yet. The edit page renames the category, changes the folders or deletes it.
+- The **AI chat** is a panel on the right (360 px) that the robot button at the right of the title bar opens and closes. It sends the conversation, with the open category's listing as context, to the provider chosen in Settings › AI, on a background task. API keys (one per provider) are in the Keychain; `settings.json` keeps only the provider, the models and which providers have a key. The conversation is kept in memory only.
 - **Settings** has the sidebar (General, Connections, About). Connections holds the App Store Connect key for iOS (Issuer ID, Key ID, `.p8`) and the Google Play service account JSON for Android.
 
 ## Interface rules

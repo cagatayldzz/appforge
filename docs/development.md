@@ -70,6 +70,7 @@ The version in the repository is stamped only in CI; the tag is the source of tr
 | `appforge` | app | executable entry point (binary `AppForge`) |
 | `appforge-app` | lib | startup, window, key bindings |
 | `appforge-ui` | lib | views built with GPUI Kit |
+| `appforge-ai` | lib | OpenAI and Claude chat client |
 | `appforge-appstore` | lib | App Store Connect API client |
 | `appforge-storage` | lib | settings, categories, Keychain secrets |
 
