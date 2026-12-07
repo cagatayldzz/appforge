@@ -12,6 +12,7 @@ license = "UNLICENSED"
 repository = "https://github.com/cagatayldzz/appforge"
 
 [workspace.dependencies]
+appforge-ai = { path = "crates/ai" }
 appforge-app = { path = "crates/app" }
 appforge-appstore = { path = "crates/appstore" }
 appforge-storage = { path = "crates/storage" }

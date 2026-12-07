@@ -1,6 +1,7 @@
 //! The window's state: settings, the connections, the categories and every background task.
 
 use crate::i18n::{tr, trf};
+mod ai;
 mod categories;
 mod google;
 mod session;
@@ -9,11 +10,21 @@ mod updates;
 
 pub use categories::Platform;
 
+/// Which categories the home page lists.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum HomeFilter {
+  #[default]
+  All,
+  Active,
+  Removed,
+}
+
+use appforge_ai::Provider;
 use appforge_appstore::{Client, Credentials};
 use appforge_storage::{AppleAccount, FileSecrets, Keychain, Language, SecretKey, SecretStore, Settings};
 use gpui_kit::{
   component::{
-    input::{InputState, TextareaState},
+    input::{InputEvent, InputState, TextareaState},
     notification::Notification,
     select::{SelectEvent, SelectState},
     IndexPath, WindowExt as _,
@@ -32,16 +43,18 @@ const WINDOW_SAVE_DELAY: Duration = Duration::from_millis(500);
 pub enum SettingsPage {
   General,
   Connections,
+  Ai,
   About,
 }
 
 impl SettingsPage {
-  pub const ALL: [SettingsPage; 3] = [Self::General, Self::Connections, Self::About];
+  pub const ALL: [SettingsPage; 4] = [Self::General, Self::Connections, Self::Ai, Self::About];
 
   pub fn label(self) -> &'static str {
     match self {
       Self::General => "general",
       Self::Connections => "connections",
+      Self::Ai => "ai",
       Self::About => "about",
     }
   }
@@ -68,6 +81,29 @@ pub struct GoogleForm {
   pub error: Option<SharedString>,
 }
 
+/// The AI page of Settings: an API key field and a model menu for each provider.
+pub struct AiForm {
+  pub openai_key: Entity<InputState>,
+  pub anthropic_key: Entity<InputState>,
+  pub openai_model: Entity<SelectState<Vec<SharedString>>>,
+  pub anthropic_model: Entity<SelectState<Vec<SharedString>>>,
+}
+
+/// One message of the chat panel.
+pub struct ChatMessage {
+  pub from_user: bool,
+  pub text: SharedString,
+}
+
+/// The chat panel on the right of the window.
+pub struct Chat {
+  pub open: bool,
+  pub input: Entity<InputState>,
+  pub messages: Vec<ChatMessage>,
+  pub busy: bool,
+  pub scroll: ScrollHandle,
+}
+
 /// The fields of the store listing of the open category and platform.
 pub struct ListingForm {
   pub name: Entity<InputState>,
@@ -83,6 +119,7 @@ pub(crate) struct Tasks {
   pub(crate) google_file: Option<Task<()>>,
   pub(crate) header_file: Option<Task<()>>,
   pub(crate) folder_file: Option<Task<()>>,
+  pub(crate) chat: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) window: Option<Task<()>>,
 }
@@ -100,6 +137,8 @@ pub struct Workspace {
   pub platform: Platform,
   /// The edit page of the open category shows instead of a platform.
   pub editing_category: bool,
+  /// The tab of the home page.
+  pub home_filter: HomeFilter,
   pub category_name: Entity<InputState>,
   /// The iOS / Android menu of the sidebar.
   pub platform_select: Entity<SelectState<Vec<SharedString>>>,
@@ -108,6 +147,8 @@ pub struct Workspace {
   pub settings_page: SettingsPage,
   pub login: LoginForm,
   pub google: GoogleForm,
+  pub ai_form: AiForm,
+  pub chat: Chat,
   /// The language menu of Settings. Add a language to `Language::ALL` and it shows up here.
   pub language_select: Entity<SelectState<Vec<SharedString>>>,
   _subscriptions: Vec<Subscription>,
@@ -169,6 +210,33 @@ impl Workspace {
         this.set_platform(platform, window, cx);
       }
     });
+    let model_select = |provider: Provider, chosen: &str, window: &mut Window, cx: &mut Context<Self>| {
+      let labels: Vec<SharedString> = provider.models().iter().map(|model| SharedString::new_static(model.label)).collect();
+      let selected = provider.models().iter().position(|model| model.id == chosen).map(IndexPath::new);
+      let select = cx.new(|cx| SelectState::new(labels, selected, window, cx));
+      let subscription = cx.subscribe_in(&select, window, move |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
+        let SelectEvent::Confirm(Some(label)) = event else { return };
+        if let Some(model) = provider.models().iter().find(|model| model.label == label.as_ref()) {
+          this.set_model(provider, model.id, window, cx);
+        }
+      });
+      (select, subscription)
+    };
+    let (openai_model, openai_subscription) = model_select(Provider::OpenAi, settings.ai.model(Provider::OpenAi), window, cx);
+    let (anthropic_model, anthropic_subscription) = model_select(Provider::Anthropic, settings.ai.model(Provider::Anthropic), window, cx);
+    let ai_form = AiForm {
+      openai_key: cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("sk-…")),
+      anthropic_key: cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("sk-ant-…")),
+      openai_model,
+      anthropic_model,
+    };
+    let chat_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr(settings.language, "typeMessage")));
+    let chat_subscription = cx.subscribe_in(&chat_input, window, |this, _, event: &InputEvent, window, cx| {
+      if matches!(event, InputEvent::PressEnter { .. }) {
+        this.send_chat(window, cx);
+      }
+    });
+    let chat = Chat { open: false, input: chat_input, messages: Vec::new(), busy: false, scroll: ScrollHandle::new() };
     let secrets = secret_store(&data_dir);
     let mut this = Self {
       data_dir,
@@ -179,6 +247,7 @@ impl Workspace {
       selected_category: None,
       platform: Platform::default(),
       editing_category: false,
+      home_filter: HomeFilter::default(),
       category_name: cx.new(|cx| InputState::new(window, cx)),
       platform_select,
       listing,
@@ -186,6 +255,8 @@ impl Workspace {
       settings_page: SettingsPage::General,
       login,
       google: GoogleForm::default(),
+      ai_form,
+      chat,
       language_select,
       _subscriptions: std::iter::once(language_subscription)
         .chain([
@@ -197,7 +268,7 @@ impl Workspace {
             async {}
           }),
         ])
-        .chain(std::iter::once(platform_subscription))
+        .chain([platform_subscription, openai_subscription, anthropic_subscription, chat_subscription])
         .chain(listing_subscriptions)
         .chain(std::iter::once(description_subscription))
         .collect(),
@@ -208,6 +279,10 @@ impl Workspace {
         "The settings file could not be read, so nothing will be saved. Fix or remove settings.json in the data folder and restart AppForge.".into(),
       );
     }
+    this.select_category("c1".into(), window, cx);
+    this.chat.open = true;
+    this.chat.messages.push(ChatMessage { from_user: true, text: "Shorten my description".into() });
+    this.chat.messages.push(ChatMessage { from_user: false, text: "Sure, paste it here.".into() });
     crate::theme::apply_theme(window, cx);
     if !this.settings.skip_update_check_on_launch {
       this.check_updates(false, window, cx);

@@ -7,7 +7,7 @@ use crate::{
   workspace::{SettingsPage, Workspace},
 };
 use gpui_kit::{
-  component::{h_flex, scroll::ScrollableElement as _, tooltip::Tooltip, v_flex, IconName},
+  component::{h_flex, menu::ContextMenuExt as _, scroll::ScrollableElement as _, tooltip::Tooltip, v_flex, IconName},
   prelude::FluentBuilder as _,
   *,
 };
@@ -29,6 +29,7 @@ impl Workspace {
       .settings
       .categories
       .iter()
+      .filter(|category| !category.removed)
       .map(|category| {
         let id = category.id.clone();
         let selected = !self.show_settings && self.selected_category.as_ref() == Some(&id);
@@ -45,7 +46,12 @@ impl Workspace {
               .when(!selected, |avatar| avatar.group_hover("rail-category", move |style| style.border_color(c.control_border))),
           )
           .tooltip(move |window, cx| Tooltip::new(name.clone()).build(window, cx))
-          .on_click(cx.listener(move |this, _, window, cx| this.select_category(id.clone(), window, cx)))
+          .on_action(cx.listener(|this, action: &crate::DeleteCategory, window, cx| this.confirm_delete_category(action.id.clone(), window, cx)))
+          .on_click(cx.listener({
+            let id = id.clone();
+            move |this, _, window, cx| this.select_category(id.clone(), window, cx)
+          }))
+          .context_menu(crate::category_view::delete_menu(id, l))
           .into_any_element()
       })
       .collect();

@@ -14,17 +14,27 @@ impl Render for Workspace {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let theme = cx.theme().clone();
     let c = colors(cx);
+    let chat_toggle = self.chat_toggle(cx);
     // Settings and a category have the sidebar next to them; the home page takes the whole width.
-    let sidebar = (self.show_settings || (self.selected_category.is_some() && !self.needs_setup())).then(|| self.render_sidebar(cx));
+    let sidebar = (self.show_settings || self.selected_category.is_some()).then(|| self.render_sidebar(cx));
     let main = v_flex().flex_1().h_full().min_w_0().min_h_0().overflow_hidden().child(self.render_main(window, cx));
-    let body = h_flex().flex_1().min_h_0().child(self.render_rail(cx)).children(sidebar).child(main);
+    let chat = self.chat.open.then(|| self.render_chat(cx));
+    let body = h_flex().flex_1().min_h_0().child(self.render_rail(cx)).children(sidebar).child(main).children(chat);
     v_flex()
       .size_full()
       .bg(theme.background)
       .text_color(theme.foreground)
       .text_size(FONT_SIZE)
       // The title bar is the drag area for moving the window.
-      .child(TitleBar::new().h(TITLE_BAR_HEIGHT).pl(px(96.)).bg(c.rail).border_b_1().border_color(c.border))
+      .child(
+        TitleBar::new()
+          .h(TITLE_BAR_HEIGHT)
+          .pl(px(96.))
+          .bg(c.rail)
+          .border_b_1()
+          .border_color(c.border)
+          .child(h_flex().flex_1().justify_end().pr_3().child(chat_toggle)),
+      )
       .child(body)
   }
 }

@@ -11,6 +11,8 @@ pub enum SecretKey {
   ApplePrivateKey,
   /// The contents of the Google Play service account JSON key.
   GoogleServiceAccount,
+  /// The API key of an AI provider.
+  ApiKey(appforge_ai::Provider),
 }
 
 impl SecretKey {
@@ -18,6 +20,8 @@ impl SecretKey {
     match self {
       Self::ApplePrivateKey => "apple-private-key".into(),
       Self::GoogleServiceAccount => "google-service-account".into(),
+      Self::ApiKey(appforge_ai::Provider::OpenAi) => "openai-api-key".into(),
+      Self::ApiKey(appforge_ai::Provider::Anthropic) => "anthropic-api-key".into(),
     }
   }
 }

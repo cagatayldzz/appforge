@@ -1,5 +1,6 @@
 //! `settings.json`: language, account ids, categories with their store listings, window.
 
+use appforge_ai::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
   fs, io,
@@ -41,8 +42,12 @@ pub struct Category {
   /// The project folder of each app; a platform with a folder is active.
   pub ios_folder: Option<PathBuf>,
   pub android_folder: Option<PathBuf>,
+  /// Both apps are in one folder: choosing it sets both.
+  pub folder_shared: bool,
   /// The setup screen after creating the category was completed.
   pub setup_done: bool,
+  /// Deleted from the lists; it can be restored from the Removed tab of the home page.
+  pub removed: bool,
 }
 
 /// The language of the AppForge interface.
@@ -87,6 +92,47 @@ pub struct WindowState {
   pub height: i32,
 }
 
+/// Which AI provider answers in the chat, and the model each provider uses. API keys live in the Keychain.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct AiSettings {
+  pub provider: Provider,
+  pub openai_model: String,
+  pub anthropic_model: String,
+  /// The providers that have an API key in the Keychain, so the Keychain is not read just to show Settings.
+  pub saved_keys: Vec<Provider>,
+}
+
+impl Default for AiSettings {
+  fn default() -> Self {
+    Self {
+      provider: Provider::Anthropic,
+      openai_model: Provider::OpenAi.default_model().to_owned(),
+      anthropic_model: Provider::Anthropic.default_model().to_owned(),
+      saved_keys: Vec::new(),
+    }
+  }
+}
+
+impl AiSettings {
+  /// The model to use. A model that is no longer offered is replaced by the default.
+  pub fn model(&self, provider: Provider) -> &str {
+    let chosen = match provider {
+      Provider::OpenAi => &self.openai_model,
+      Provider::Anthropic => &self.anthropic_model,
+    };
+    if provider.model_info(chosen).is_some() {
+      chosen
+    } else {
+      provider.default_model()
+    }
+  }
+
+  pub fn has_key(&self, provider: Provider) -> bool {
+    self.saved_keys.contains(&provider)
+  }
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -94,6 +140,7 @@ pub struct Settings {
   pub language: Language,
   pub apple: Option<AppleAccount>,
   pub google: Option<GoogleAccount>,
+  pub ai: AiSettings,
   /// The categories in the left column, in the order the user made them.
   pub categories: Vec<Category>,
   /// The window as it was left, so the next launch opens the same way.

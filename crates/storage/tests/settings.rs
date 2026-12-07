@@ -65,6 +65,8 @@ fn categories_keep_one_listing_per_store() {
       android,
       ios_folder: Some("/code/hexumi-ios".into()),
       android_folder: None,
+      folder_shared: false,
+      removed: false,
       setup_done: true,
     }],
     ..Default::default()

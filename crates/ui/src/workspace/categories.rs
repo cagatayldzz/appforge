@@ -196,9 +196,29 @@ impl Workspace {
   pub(crate) fn set_folder(&mut self, platform: Platform, folder: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
     let Some(id) = self.selected_category.clone() else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
-      match platform {
-        Platform::Ios => category.ios_folder = folder,
-        Platform::Android => category.android_folder = folder,
+      if category.folder_shared {
+        category.ios_folder = folder.clone();
+        category.android_folder = folder;
+      } else {
+        match platform {
+          Platform::Ios => category.ios_folder = folder,
+          Platform::Android => category.android_folder = folder,
+        }
+      }
+    }
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
+  /// Turns "both apps are in one folder" on or off. Turning it on gives both platforms the folder that is already chosen.
+  pub(crate) fn set_folder_shared(&mut self, shared: bool, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(id) = self.selected_category.clone() else { return };
+    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
+      category.folder_shared = shared;
+      if shared {
+        let folder = category.ios_folder.clone().or_else(|| category.android_folder.clone());
+        category.ios_folder = folder.clone();
+        category.android_folder = folder;
       }
     }
     self.save_settings(window, cx);
@@ -220,21 +240,34 @@ impl Workspace {
     self.category().is_some_and(|category| !category.setup_done)
   }
 
-  fn delete_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(id) = self.selected_category.take() else { return };
-    self.settings.categories.retain(|category| category.id != id);
+  fn delete_category(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
+      category.removed = true;
+    }
+    if self.selected_category.as_deref() == Some(id) {
+      self.selected_category = None;
+      self.editing_category = false;
+    }
     self.save_settings(window, cx);
-    self.editing_category = false;
     cx.notify();
   }
 
-  /// Asks before the open category is deleted. Its apps stay at Apple and Google; only the group goes.
-  pub(crate) fn confirm_delete_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(category) = self.category() else { return };
+  /// Brings a removed category back to the lists.
+  pub(crate) fn restore_category(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
+      category.removed = false;
+    }
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
+  /// Always asks before a category is deleted. Its apps stay at Apple and Google; only the group goes.
+  pub(crate) fn confirm_delete_category(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(category) = self.settings.categories.iter().find(|category| category.id == id) else { return };
     let l = self.settings.language;
     let (name, workspace) = (category.name.clone(), cx.entity());
     window.open_dialog(cx, move |dialog, _, _| {
-      let workspace = workspace.clone();
+      let (workspace, id) = (workspace.clone(), id.clone());
       let footer = h_flex()
         .justify_end()
         .gap_2()
@@ -242,7 +275,7 @@ impl Workspace {
         .child(Button::new("delete-category-cancel").label(tr(l, "cancel")).outline().on_click(|_, window, cx| window.close_dialog(cx)))
         .child(Button::new("delete-category-confirm").label(tr(l, "deleteCategory")).danger().on_click(move |_, window, cx| {
           window.close_dialog(cx);
-          workspace.update(cx, |this, cx| this.delete_category(window, cx));
+          workspace.update(cx, |this, cx| this.delete_category(&id, window, cx));
         }));
       dialog.title(trf(l, "deleteCategoryNamed", &[&name])).child(tr(l, "deleteCategoryText")).footer(footer)
     });

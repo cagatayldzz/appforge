@@ -2,7 +2,9 @@
 //! App Privacy, and see what could get an app rejected.
 
 mod about;
-mod category_view;
+mod ai_settings;
+pub(crate) mod category_view;
+mod chat_view;
 mod connections_view;
 mod forms;
 pub mod i18n;
@@ -15,12 +17,27 @@ mod window_state;
 mod workspace;
 
 use gpui_kit::{component::Theme, *};
+use serde::Deserialize;
 use std::borrow::Cow;
 
 pub use window_state::{initial_window_bounds, MIN_HEIGHT, MIN_WIDTH, TITLE_BAR_HEIGHT};
 pub use workspace::Workspace;
 
 actions!(appforge, [Quit]);
+
+/// Bring back the removed category with this id.
+#[derive(Clone, PartialEq, Eq, Deserialize, Action)]
+#[action(namespace = appforge, no_json)]
+pub struct RestoreCategory {
+  pub id: String,
+}
+
+/// Delete the category with this id; asks for confirmation first.
+#[derive(Clone, PartialEq, Eq, Deserialize, Action)]
+#[action(namespace = appforge, no_json)]
+pub struct DeleteCategory {
+  pub id: String,
+}
 
 /// The Geist typeface (SIL Open Font License, see `assets/fonts/OFL.txt`).
 const GEIST: [&[u8]; 4] = [

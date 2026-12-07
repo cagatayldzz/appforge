@@ -277,6 +277,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "appforge-ai"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "appforge-app"
 version = "0.1.0"
 dependencies = [
@@ -298,6 +307,7 @@ dependencies = [
 name = "appforge-storage"
 version = "0.1.0"
 dependencies = [
+ "appforge-ai",
  "keyring",
  "serde",
  "serde_json",
@@ -308,6 +318,7 @@ dependencies = [
 name = "appforge-ui"
 version = "0.1.0"
 dependencies = [
+ "appforge-ai",
  "appforge-appstore",
  "appforge-storage",
  "appforge-updater",

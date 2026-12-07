@@ -9,4 +9,4 @@ mod settings;
 pub use dev_secrets::FileSecrets;
 pub use paths::data_dir;
 pub use secrets::{Keychain, MemorySecrets, SecretError, SecretKey, SecretStore};
-pub use settings::{AppleAccount, Category, GoogleAccount, Language, Settings, StoreListing, WindowMode, WindowState};
+pub use settings::{AiSettings, AppleAccount, Category, GoogleAccount, Language, Settings, StoreListing, WindowMode, WindowState};
