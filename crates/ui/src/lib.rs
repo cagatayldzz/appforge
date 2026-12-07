@@ -12,6 +12,7 @@ mod listing_view;
 mod settings_view;
 mod setup_view;
 mod sidebar;
+mod sync_settings;
 mod theme;
 mod view;
 mod widgets;

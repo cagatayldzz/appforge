@@ -135,6 +135,15 @@ impl AiSettings {
   }
 }
 
+/// The Git repository the categories are synced with. The sign-in is the user's own Git setup.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct SyncSettings {
+  pub repo_url: String,
+  /// When the last sync finished, as text for display.
+  pub last_synced: Option<String>,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -143,6 +152,7 @@ pub struct Settings {
   pub apple: Option<AppleAccount>,
   pub google: Option<GoogleAccount>,
   pub ai: AiSettings,
+  pub sync: SyncSettings,
   /// The categories in the left column, in the order the user made them.
   pub categories: Vec<Category>,
   /// The window as it was left, so the next launch opens the same way.

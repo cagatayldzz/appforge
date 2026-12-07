@@ -27,6 +27,7 @@ impl Workspace {
         .into_any_element(),
       SettingsPage::Connections => self.connections_body(cx),
       SettingsPage::Ai => self.ai_body(cx),
+      SettingsPage::Sync => self.sync_body(cx),
       SettingsPage::About => self.about_body(cx),
     }
   }

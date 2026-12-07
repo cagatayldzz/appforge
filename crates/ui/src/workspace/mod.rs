@@ -7,6 +7,7 @@ mod google;
 mod session;
 mod settings;
 mod store_sync;
+mod sync;
 mod updates;
 
 pub use categories::Platform;
@@ -45,17 +46,19 @@ pub enum SettingsPage {
   General,
   Connections,
   Ai,
+  Sync,
   About,
 }
 
 impl SettingsPage {
-  pub const ALL: [SettingsPage; 4] = [Self::General, Self::Connections, Self::Ai, Self::About];
+  pub const ALL: [SettingsPage; 5] = [Self::General, Self::Connections, Self::Ai, Self::Sync, Self::About];
 
   pub fn label(self) -> &'static str {
     match self {
       Self::General => "general",
       Self::Connections => "connections",
       Self::Ai => "ai",
+      Self::Sync => "sync",
       Self::About => "about",
     }
   }
@@ -155,6 +158,7 @@ pub(crate) struct Tasks {
   pub(crate) folder_file: Option<Task<()>>,
   pub(crate) chat: Option<Task<()>>,
   pub(crate) store: Option<Task<()>>,
+  pub(crate) sync: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) window: Option<Task<()>>,
 }
@@ -182,6 +186,10 @@ pub struct Workspace {
   pub login: LoginForm,
   pub google: GoogleForm,
   pub ai_form: AiForm,
+  /// The repository address field of the Sync page.
+  pub sync_url: Entity<InputState>,
+  /// A sync is running.
+  pub syncing: bool,
   /// The provider whose saved API key is being replaced.
   pub editing_key: Option<Provider>,
   pub chat: Chat,
@@ -286,6 +294,8 @@ impl Workspace {
       login,
       google: GoogleForm::default(),
       ai_form,
+      sync_url: cx.new(|cx| InputState::new(window, cx).placeholder("git@github.com:you/appforge-data.git")),
+      syncing: false,
       editing_key: None,
       chat,
       language_select,

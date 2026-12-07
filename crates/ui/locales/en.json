@@ -139,5 +139,20 @@
   "connectIosFirst": "Connect App Store Connect in Settings first.",
   "connectAndroidFirst": "Connect Google Play in Settings first.",
   "listingLoaded": "Listing loaded from the store ({}).",
-  "listingSavedFor": "Saved the {} listing."
+  "listingSavedFor": "Saved the {} listing.",
+  "sync": "Sync",
+  "gitRepository": "Git repository",
+  "syncNotConnected": "Not connected. Categories and store texts are kept in a Git repository you own, with its history.",
+  "repositoryAddress": "Repository address",
+  "syncRepositoryHint": "Use an empty private repository on GitHub. AppForge uses your own Git sign-in (SSH key or credential helper).",
+  "syncWhatIsShared": "Shared: categories and their store texts. Not shared: project folders, header images, accounts, API keys.",
+  "connectAndSync": "Connect and sync",
+  "syncNow": "Sync now",
+  "neverSynced": "Not synced yet.",
+  "lastSynced": "Last synced {}.",
+  "enterTheRepositoryAddress": "Enter the repository address first.",
+  "syncedAndPushed": "Synced. Your changes are in the repository.",
+  "syncedNothingNew": "Already up to date.",
+  "syncedWithConflicts": "Synced, but {} categories were changed on both sides. Your local version was kept; the other one is in the Git history.",
+  "syncFailed": "Sync failed. {}"
 }

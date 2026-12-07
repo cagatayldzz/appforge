@@ -5,8 +5,10 @@ mod dev_secrets;
 mod paths;
 mod secrets;
 mod settings;
+mod sync;
 
 pub use dev_secrets::FileSecrets;
 pub use paths::data_dir;
 pub use secrets::{Keychain, MemorySecrets, SecretError, SecretKey, SecretStore};
-pub use settings::{AiSettings, AppleAccount, Category, GoogleAccount, Language, Settings, StoreListing, WindowMode, WindowState};
+pub use settings::{AiSettings, AppleAccount, Category, GoogleAccount, Language, Settings, StoreListing, SyncSettings, WindowMode, WindowState};
+pub use sync::{merge, PortableCategory, PortableData, PortableListing, SyncError, SyncRepo, SyncReport};

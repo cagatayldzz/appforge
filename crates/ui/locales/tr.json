@@ -139,5 +139,20 @@
   "connectIosFirst": "Önce Ayarlar'dan App Store Connect'e bağlan.",
   "connectAndroidFirst": "Önce Ayarlar'dan Google Play'e bağlan.",
   "listingLoaded": "Mağaza bilgileri yüklendi ({}).",
-  "listingSavedFor": "{} bilgileri kaydedildi."
+  "listingSavedFor": "{} bilgileri kaydedildi.",
+  "sync": "Senkron",
+  "gitRepository": "Git deposu",
+  "syncNotConnected": "Bağlı değil. Kategoriler ve mağaza metinleri senin Git deposunda, geçmişiyle birlikte tutulur.",
+  "repositoryAddress": "Depo adresi",
+  "syncRepositoryHint": "GitHub'da boş ve private bir depo kullan. AppForge kendi Git girişini (SSH anahtarı veya credential helper) kullanır.",
+  "syncWhatIsShared": "Paylaşılır: kategoriler ve mağaza metinleri. Paylaşılmaz: proje klasörleri, header görselleri, hesaplar, API anahtarları.",
+  "connectAndSync": "Bağlan ve senkronla",
+  "syncNow": "Şimdi senkronla",
+  "neverSynced": "Henüz senkronlanmadı.",
+  "lastSynced": "Son senkron {}.",
+  "enterTheRepositoryAddress": "Önce depo adresini gir.",
+  "syncedAndPushed": "Senkronlandı. Değişikliklerin depoda.",
+  "syncedNothingNew": "Zaten güncel.",
+  "syncedWithConflicts": "Senkronlandı, ancak {} kategori iki tarafta da değişmişti. Yerel sürümün korundu; diğeri Git geçmişinde.",
+  "syncFailed": "Senkron başarısız. {}"
 }

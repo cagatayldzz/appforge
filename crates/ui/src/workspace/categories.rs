@@ -117,6 +117,12 @@ impl Workspace {
 
   /// Keeps what is typed in the listing fields of `platform` with the open category.
   pub(crate) fn save_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    self.commit_listing_fields(platform, window, cx);
+    Self::success(window, cx, trf(self.settings.language, "listingSavedFor", &[platform.label()]));
+  }
+
+  /// Moves what is typed in the fields of `platform` into the settings, without a notification.
+  pub(crate) fn commit_listing_fields(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     let form = self.listings.of(platform);
     let (name, short_description, description, app_id) =
       (read_input(&form.name, cx), read_input(&form.short_description, cx), read_area(&form.description, cx), read_input(&form.app_id, cx));
@@ -126,7 +132,6 @@ impl Workspace {
       listing.description = description;
       listing.app_id = app_id;
     });
-    Self::success(window, cx, trf(self.settings.language, "listingSavedFor", &[platform.label()]));
   }
 
   pub(super) fn update_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {

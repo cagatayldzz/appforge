@@ -15,6 +15,7 @@ impl Render for Workspace {
     let theme = cx.theme().clone();
     let c = colors(cx);
     let chat_toggle = self.chat_toggle(cx);
+    let sync_toggle = self.sync_toggle(cx);
     // Settings and a category have the sidebar next to them; the home page takes the whole width.
     let sidebar = (self.show_settings || self.selected_category.is_some()).then(|| self.render_sidebar(cx));
     let main = v_flex().flex_1().h_full().min_w_0().min_h_0().overflow_hidden().child(self.render_main(window, cx));
@@ -33,7 +34,7 @@ impl Render for Workspace {
           .bg(c.rail)
           .border_b_1()
           .border_color(c.border)
-          .child(h_flex().flex_1().justify_end().pr_3().child(chat_toggle)),
+          .child(h_flex().flex_1().justify_end().gap_1().pr_3().children(sync_toggle).child(chat_toggle)),
       )
       .child(body)
   }
