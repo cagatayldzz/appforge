@@ -44,18 +44,27 @@ impl Workspace {
       .flex_none()
       .items_center()
       .justify_between()
-      .child(div().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(tr(l, "aiAssistant")))
+      .child(div().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(tr(l, if self.chat.history_open { "chats" } else { "aiAssistant" })))
       .child(
         h_flex()
           .gap_1()
+          .child(
+            Button::new("chat-history")
+              .icon(Icon::empty().path("icons/messages-square.svg"))
+              .ghost()
+              .xsmall()
+              .selected(self.chat.history_open)
+              .tooltip(tr(l, "chatHistory"))
+              .on_click(cx.listener(|this, _, window, cx| this.show_history(window, cx))),
+          )
           .child(
             Button::new("new-chat")
               .icon(Icon::new(IconName::Plus))
               .ghost()
               .xsmall()
-              .disabled(self.chat.messages.is_empty())
+              .disabled(self.chat.messages.is_empty() && !self.chat.history_open)
               .tooltip(tr(l, "newChat"))
-              .on_click(cx.listener(|this, _, _, cx| this.clear_chat(cx))),
+              .on_click(cx.listener(|this, _, window, cx| this.new_chat(window, cx))),
           )
           .child(
             Button::new("close-chat")
@@ -66,7 +75,9 @@ impl Workspace {
           ),
       );
     let provider = self.settings.ai.provider;
-    let body: AnyElement = if !self.settings.ai.has_key(provider) {
+    let body: AnyElement = if self.chat.history_open {
+      self.chat_history_list(cx)
+    } else if !self.settings.ai.has_key(provider) {
       v_flex()
         .flex_1()
         .p_4()
@@ -135,5 +146,56 @@ impl Workspace {
     let hint = div().px_1().pt_1().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "chatHint"));
     let footer = v_flex().flex_none().p_3().child(composer).child(hint);
     v_flex().w(px(CHAT_WIDTH)).h_full().flex_none().bg(c.surface).border_l_1().border_color(c.border).child(header).child(body).child(footer)
+  }
+
+  /// The saved conversations: a row each (title and date) to open it, and a button to delete it.
+  fn chat_history_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    let l = self.settings.language;
+    let c = colors(cx);
+    if self.chat.history.is_empty() {
+      return div().flex_1().p_4().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "noChats")).into_any_element();
+    }
+    let rows: Vec<AnyElement> = self
+      .chat
+      .history
+      .iter()
+      .map(|record| {
+        let (open_id, delete_id) = (record.id.clone(), record.id.clone());
+        let title: SharedString = if record.title.is_empty() { tr(l, "untitledChat") } else { record.title.clone().into() };
+        let current = record.id == self.chat.record.id;
+        h_flex()
+          .id(SharedString::from(format!("chat-row-{}", record.id)))
+          .w_full()
+          .gap_2()
+          .px_3()
+          .py_2()
+          .items_center()
+          .rounded_md()
+          .cursor_pointer()
+          .when(current, |row| row.bg(c.selected))
+          .hover(move |row| row.bg(c.hover))
+          .on_click(cx.listener(move |this, _, _, cx| this.open_chat(&open_id, cx)))
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w_0()
+              .child(div().truncate().text_size(FONT_SIZE).child(title))
+              .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(crate::workspace::chat_time(record.updated))),
+          )
+          .child(
+            Button::new(SharedString::from(format!("delete-chat-{}", record.id)))
+              .icon(Icon::new(IconName::Delete))
+              .ghost()
+              .xsmall()
+              .tooltip(tr(l, "deleteChat"))
+              .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                this.delete_chat(&delete_id, window, cx)
+              })),
+          )
+          .into_any_element()
+      })
+      .collect();
+    v_flex().id("chat-history").flex_1().min_h_0().p_2().gap_0p5().overflow_y_scroll().children(rows).into_any_element()
   }
 }

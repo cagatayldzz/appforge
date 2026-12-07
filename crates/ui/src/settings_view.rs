@@ -5,8 +5,14 @@ use crate::{
   widgets::{centered_with_width, setting_row},
   workspace::{SettingsPage, Workspace},
 };
+use appforge_storage::ThemePreference;
 use gpui_kit::{
-  component::{scroll::ScrollableElement as _, select::Select, v_flex},
+  component::{
+    scroll::ScrollableElement as _,
+    select::Select,
+    tab::{Tab, TabBar},
+    v_flex,
+  },
   *,
 };
 
@@ -14,6 +20,23 @@ use gpui_kit::{
 const FIELD_WIDTH: f32 = 360.;
 
 impl Workspace {
+  /// The look: System, Light or Dark, as one segmented control.
+  fn theme_control(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    let l = self.settings.language;
+    let choices = [ThemePreference::System, ThemePreference::Light, ThemePreference::Dark];
+    let workspace = cx.entity();
+    TabBar::new("theme-choice")
+      .segmented()
+      .selected_index(choices.iter().position(|choice| *choice == self.settings.theme).unwrap_or(0))
+      .child(Tab::new().label(tr(l, "themeSystem")))
+      .child(Tab::new().label(tr(l, "themeLight")))
+      .child(Tab::new().label(tr(l, "themeDark")))
+      .on_click(move |index, window, cx| {
+        let choice = choices[(*index).min(2)];
+        workspace.update(cx, |this, cx| this.set_theme(choice, window, cx));
+      })
+  }
+
   fn settings_page_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
     let l = self.settings.language;
     match self.settings_page {
@@ -24,6 +47,7 @@ impl Workspace {
           div().w(px(FIELD_WIDTH)).max_w_full().child(Select::new(&self.language_select)),
           cx,
         ))
+        .child(setting_row(tr(l, "theme"), Some(tr(l, "themeText")), self.theme_control(cx), cx))
         .into_any_element(),
       SettingsPage::Connections => self.connections_body(cx),
       SettingsPage::Ai => self.ai_body(cx),

@@ -165,5 +165,16 @@
   "overStoreLimit": "The text is too long for {}: the name allows {} characters, the short description {} and the full description {}.",
   "noteShortIos": "On the App Store this is the subtitle: up to 30 characters. Google Play allows 80 for its short description.",
   "noteShortAndroid": "On Google Play this is the short description: up to 80 characters. The App Store subtitle allows only 30.",
-  "whatDiffers": "What differs between the stores"
+  "whatDiffers": "What differs between the stores",
+  "chatHistory": "Chat history",
+  "noChats": "No saved chats yet.",
+  "deleteChat": "Delete chat",
+  "untitledChat": "New chat",
+  "chatNotSaved": "The chat history could not be saved. {}",
+  "chats": "Chats",
+  "theme": "Theme",
+  "themeText": "System follows the appearance of macOS.",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark"
 }

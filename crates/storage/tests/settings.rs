@@ -104,3 +104,15 @@ fn memory_secrets_store_read_and_delete() {
   secrets.delete(SecretKey::GoogleServiceAccount).unwrap();
   assert_eq!(secrets.get(SecretKey::GoogleServiceAccount).unwrap(), None);
 }
+
+#[test]
+fn the_theme_defaults_to_the_system_and_is_kept() {
+  use appforge_storage::ThemePreference;
+  assert_eq!(Settings::default().theme, ThemePreference::System);
+  let dir = tempfile::tempdir().unwrap();
+  let path = dir.path().join("settings.json");
+  std::fs::write(&path, r#"{"theme":"dark"}"#).unwrap();
+  assert_eq!(Settings::load(&path).unwrap().theme, ThemePreference::Dark);
+  std::fs::write(&path, "{}").unwrap();
+  assert_eq!(Settings::load(&path).unwrap().theme, ThemePreference::System);
+}

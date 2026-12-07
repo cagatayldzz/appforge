@@ -95,14 +95,6 @@ impl Workspace {
     cx.notify();
   }
 
-  /// Starts a new conversation.
-  pub fn clear_chat(&mut self, cx: &mut Context<Self>) {
-    self.chat.messages.clear();
-    self.chat.busy = false;
-    self.tasks.chat = None;
-    cx.notify();
-  }
-
   pub fn open_ai_settings(&mut self, cx: &mut Context<Self>) {
     self.show_settings = true;
     self.settings_page = SettingsPage::Ai;
@@ -142,7 +134,9 @@ impl Workspace {
       return;
     }
     set_area(&self.chat.input, "", window, cx);
+    self.chat.record.push(true, &text);
     self.chat.messages.push(ChatMessage { from_user: true, text: text.into() });
+    self.save_chat(window, cx);
     self.chat.busy = true;
     self.chat.scroll.scroll_to_bottom();
     let model = self.settings.ai.model(provider).to_owned();
@@ -161,7 +155,11 @@ impl Workspace {
         .update_in(cx, |this, window, cx| {
           this.chat.busy = false;
           match result {
-            Ok(answer) => this.chat.messages.push(ChatMessage { from_user: false, text: answer.into() }),
+            Ok(answer) => {
+              this.chat.record.push(false, &answer);
+              this.chat.messages.push(ChatMessage { from_user: false, text: answer.into() });
+              this.save_chat(window, cx);
+            }
             Err(error) => Self::error(window, cx, error),
           }
           this.chat.scroll.scroll_to_bottom();

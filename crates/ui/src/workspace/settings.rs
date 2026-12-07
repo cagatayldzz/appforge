@@ -12,6 +12,17 @@ impl Workspace {
     cx.notify();
   }
 
+  /// Light, dark, or the system's look.
+  pub fn set_theme(&mut self, theme: appforge_storage::ThemePreference, window: &mut Window, cx: &mut Context<Self>) {
+    if self.settings.theme == theme {
+      return;
+    }
+    self.settings.theme = theme;
+    crate::theme::apply_theme(theme, window, cx);
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
   pub fn save_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     if self.settings_locked {
       Self::error(window, cx, tr(self.settings.language, "theSettingsFileCould"));

@@ -165,5 +165,16 @@
   "overStoreLimit": "Metin {} için çok uzun: ad en çok {}, kısa açıklama {} ve tam açıklama {} karakter olabilir.",
   "noteShortIos": "App Store'da bu alan alt başlıktır: en çok 30 karakter. Google Play'de kısa açıklama 80 karakterdir.",
   "noteShortAndroid": "Google Play'de bu alan kısa açıklamadır: en çok 80 karakter. App Store alt başlığı yalnızca 30 karakterdir.",
-  "whatDiffers": "Mağazalar arasındaki fark"
+  "whatDiffers": "Mağazalar arasındaki fark",
+  "chatHistory": "Sohbet geçmişi",
+  "noChats": "Henüz kayıtlı sohbet yok.",
+  "deleteChat": "Sohbeti sil",
+  "untitledChat": "Yeni sohbet",
+  "chatNotSaved": "Sohbet geçmişi kaydedilemedi. {}",
+  "chats": "Sohbetler",
+  "theme": "Tema",
+  "themeText": "Sistem, macOS görünümünü izler.",
+  "themeSystem": "Sistem",
+  "themeLight": "Açık",
+  "themeDark": "Koyu"
 }

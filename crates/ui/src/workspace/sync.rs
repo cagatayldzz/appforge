@@ -5,7 +5,7 @@ use appforge_storage::{PortableData, SyncRepo};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// "2026-12-07 13:45 UTC" for `seconds` since the Unix epoch.
-fn timestamp(seconds: u64) -> String {
+pub(super) fn timestamp(seconds: u64) -> String {
   let days = (seconds / 86_400) as i64;
   let minutes = seconds % 86_400 / 60;
   // Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).

@@ -2,7 +2,7 @@
 //! The palettes use semantic colors from GitHub Primer (https://github.com/primer/primitives).
 
 use gpui_kit::{
-  component::{ActiveTheme as _, Theme},
+  component::{ActiveTheme as _, Theme, ThemeMode},
   *,
 };
 
@@ -142,9 +142,13 @@ pub(crate) fn colors(cx: &App) -> Colors {
   }
 }
 
-/// Follows the system's appearance and applies AppForge's colors and font to the Kit theme.
-pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
-  Theme::sync_system_appearance(Some(window), cx);
+/// Applies the chosen look (the system's by default) and AppForge's colors and font to the Kit theme.
+pub(crate) fn apply_theme(preference: appforge_storage::ThemePreference, window: &mut Window, cx: &mut App) {
+  match preference {
+    appforge_storage::ThemePreference::System => Theme::sync_system_appearance(Some(window), cx),
+    appforge_storage::ThemePreference::Light => Theme::change(ThemeMode::Light, Some(window), cx),
+    appforge_storage::ThemePreference::Dark => Theme::change(ThemeMode::Dark, Some(window), cx),
+  }
   let c = colors(cx);
   Theme::update(cx, |theme| {
     theme.font_family = SANS_FONT.into();

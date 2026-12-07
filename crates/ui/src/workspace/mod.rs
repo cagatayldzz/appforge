@@ -3,6 +3,7 @@
 use crate::i18n::{tr, trf};
 mod ai;
 mod categories;
+mod chats;
 mod google;
 mod session;
 mod settings;
@@ -10,9 +11,14 @@ mod store_sync;
 mod sync;
 mod updates;
 
+/// "2026-12-07 13:45 UTC" for a saved chat.
+pub(crate) fn chat_time(seconds: u64) -> String {
+  sync::timestamp(seconds)
+}
+
 pub use categories::Platform;
 
-/// Which platforms the listing form shows: both stacked, or one.
+/// Which platforms one field of the listing form shows: both stacked, or one.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ListingTab {
   #[default]
@@ -115,6 +121,12 @@ pub struct Chat {
   pub open: bool,
   pub input: Entity<TextareaState>,
   pub messages: Vec<ChatMessage>,
+  /// The conversation being written; it is saved to the history after each message.
+  pub record: appforge_storage::ChatRecord,
+  pub store: appforge_storage::ChatStore,
+  /// The saved conversations, while the history shows.
+  pub history: Vec<appforge_storage::ChatRecord>,
+  pub history_open: bool,
   pub busy: bool,
   pub scroll: ScrollHandle,
 }
@@ -166,6 +178,7 @@ pub(crate) struct Tasks {
   pub(crate) header_file: Option<Task<()>>,
   pub(crate) folder_file: Option<Task<()>>,
   pub(crate) chat: Option<Task<()>>,
+  pub(crate) chat_history: Option<Task<()>>,
   pub(crate) store: Option<Task<()>>,
   pub(crate) sync: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
@@ -188,8 +201,8 @@ pub struct Workspace {
   pub category_name: Entity<InputState>,
   /// The listing fields of each platform.
   pub listings: Listings,
-  /// Which platforms the listing form shows.
-  pub listing_tab: ListingTab,
+  /// Which platforms each field of the listing form shows (see `ListingField`).
+  pub field_tabs: [ListingTab; 4],
   /// The explanations of what differs between the stores that are open under their field (`<platform>-<field>`).
   pub open_notes: Vec<SharedString>,
   /// A listing is being read from its store (iOS, Android).
@@ -288,7 +301,17 @@ impl Workspace {
       }
     });
     let chat_observer = cx.observe(&chat_input, |_, _, cx| cx.notify());
-    let chat = Chat { open: false, input: chat_input, messages: Vec::new(), busy: false, scroll: ScrollHandle::new() };
+    let chat = Chat {
+      open: false,
+      input: chat_input,
+      messages: Vec::new(),
+      record: appforge_storage::ChatRecord::new(),
+      store: Self::chat_store(&data_dir),
+      history: Vec::new(),
+      history_open: false,
+      busy: false,
+      scroll: ScrollHandle::new(),
+    };
     let secrets = secret_store(&data_dir);
     let mut this = Self {
       data_dir,
@@ -301,7 +324,7 @@ impl Workspace {
       home_filter: HomeFilter::default(),
       category_name: cx.new(|cx| InputState::new(window, cx)),
       listings,
-      listing_tab: ListingTab::default(),
+      field_tabs: [ListingTab::default(); 4],
       open_notes: Vec::new(),
       store_loading: [false; 2],
       show_settings: false,
@@ -316,7 +339,7 @@ impl Workspace {
       language_select,
       _subscriptions: std::iter::once(language_subscription)
         .chain([
-          cx.observe_window_appearance(window, |_, window, cx| crate::theme::apply_theme(window, cx)),
+          cx.observe_window_appearance(window, |this, window, cx| crate::theme::apply_theme(this.settings.theme, window, cx)),
           cx.observe_window_bounds(window, |this, window, cx| this.remember_window(window, cx)),
           // Quitting right after a resize must not lose the new size: write it now instead of after the delay.
           cx.on_app_quit(|this, _| {
@@ -334,7 +357,7 @@ impl Workspace {
         "The settings file could not be read, so nothing will be saved. Fix or remove settings.json in the data folder and restart AppForge.".into(),
       );
     }
-    crate::theme::apply_theme(window, cx);
+    crate::theme::apply_theme(this.settings.theme, window, cx);
     if !this.settings.skip_update_check_on_launch {
       this.check_updates(false, window, cx);
     }

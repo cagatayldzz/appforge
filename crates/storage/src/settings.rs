@@ -52,6 +52,16 @@ pub struct Category {
   pub removed: bool,
 }
 
+/// The look of the window: follow the system, or always light or dark.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePreference {
+  #[default]
+  System,
+  Light,
+  Dark,
+}
+
 /// The language of the AppForge interface.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -149,6 +159,7 @@ pub struct SyncSettings {
 pub struct Settings {
   pub skip_update_check_on_launch: bool,
   pub language: Language,
+  pub theme: ThemePreference,
   pub apple: Option<AppleAccount>,
   pub google: Option<GoogleAccount>,
   pub ai: AiSettings,
