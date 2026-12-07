@@ -20,6 +20,15 @@ pub struct GoogleAccount {
   pub client_email: String,
 }
 
+/// The three texts of a listing, as they were last read from or sent to the store.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ListingText {
+  pub name: String,
+  pub short_description: String,
+  pub description: String,
+}
+
 /// What one store shows about an app: the fields both App Store Connect and Google Play require.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
@@ -31,6 +40,8 @@ pub struct StoreListing {
   pub header_image: Option<PathBuf>,
   /// What identifies the app in its store: the bundle id on the App Store, the package name on Google Play.
   pub app_id: String,
+  /// The texts the store is known to have: what was last loaded from it or sent to it. `None` until the first of those.
+  pub published: Option<ListingText>,
 }
 
 /// A group of one product's apps: the name the user gave it, its listing in each store and the project folder of each app.

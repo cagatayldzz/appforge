@@ -59,6 +59,7 @@ fn categories_keep_one_listing_per_store() {
     description: "A calm puzzle.".into(),
     header_image: None,
     app_id: "com.example.hexumi".into(),
+    published: None,
   };
   let android = StoreListing { header_image: Some("/images/header.png".into()), ..ios.clone() };
   let settings = Settings {

@@ -69,6 +69,7 @@ impl Workspace {
     self.editing_category = false;
     self.selected_category = Some(id);
     self.fill_listing(window, cx);
+    self.load_history(window, cx);
     cx.notify();
   }
 
@@ -130,6 +131,7 @@ impl Workspace {
 
   /// Save: the typed text of both platforms goes into `settings.json`.
   pub(crate) fn save_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.record_pending_changes(window, cx);
     for platform in [Platform::Ios, Platform::Android] {
       self.commit_listing_fields(platform, window, cx);
     }

@@ -6,6 +6,7 @@ mod categories;
 mod chat_context;
 mod chats;
 mod google;
+mod history;
 mod save_changes;
 mod session;
 mod settings;
@@ -189,6 +190,8 @@ pub(crate) struct Tasks {
   pub(crate) folder_file: Option<Task<()>>,
   pub(crate) chat: Option<Task<()>>,
   pub(crate) chat_history: Option<Task<()>>,
+  pub(crate) history_load: Option<Task<()>>,
+  pub(crate) history_save: Option<Task<()>>,
   /// One per platform, so reading one store never cancels the other.
   pub(crate) store: [Option<Task<()>>; 2],
   pub(crate) sync: Option<Task<()>>,
@@ -218,6 +221,9 @@ pub struct Workspace {
   pub open_notes: Vec<SharedString>,
   /// A listing is being read from its store (iOS, Android).
   pub store_loading: [bool; 2],
+  /// The version history of the open product, oldest first.
+  pub history: Vec<appforge_storage::HistoryEntry>,
+  pub history_store: appforge_storage::HistoryStore,
   pub show_settings: bool,
   pub settings_page: SettingsPage,
   pub login: LoginForm,
@@ -333,6 +339,7 @@ impl Workspace {
     };
     let secrets = secret_store(&data_dir);
     let field_tabs = settings.listing_tabs;
+    let history_store = appforge_storage::HistoryStore::new(&data_dir);
     let mut this = Self {
       data_dir,
       updates: updates::Updates::default(),
@@ -346,6 +353,8 @@ impl Workspace {
       listings,
       field_tabs,
       open_notes: Vec::new(),
+      history: Vec::new(),
+      history_store,
       store_loading: [false; 2],
       show_settings: false,
       settings_page: SettingsPage::General,

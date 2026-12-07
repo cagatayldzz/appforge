@@ -51,6 +51,27 @@ impl Workspace {
     changes
   }
 
+  /// Puts the changed text fields into the version history before they are saved.
+  pub(super) fn record_pending_changes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    for platform in [Platform::Ios, Platform::Android] {
+      let fields: Vec<(&'static str, String)> = self
+        .pending_changes(cx)
+        .into_iter()
+        .filter(|change| change.platform == platform)
+        .filter_map(|change| {
+          let field = match change.label {
+            "appName" => "name",
+            "shortDescription" => "short",
+            "fullDescription" => "description",
+            _ => return None,
+          };
+          Some((field, change.new))
+        })
+        .collect();
+      self.record_history(platform, fields, appforge_storage::HistorySource::Saved, window, cx);
+    }
+  }
+
   /// Whether Save has anything to write.
   pub(crate) fn has_unsaved_changes(&self, cx: &App) -> bool {
     !self.pending_changes(cx).is_empty()

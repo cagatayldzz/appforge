@@ -71,7 +71,18 @@ impl Workspace {
       .child(self.text_field_row(ListingField::Short, cx))
       .child(self.text_field_row(ListingField::Description, cx))
       .child(self.image_field_row(cx));
-    v_flex().id("listing").flex_1().min_h_0().overflow_y_scrollbar().child(div().w_full().max_w(rems(44.)).px_6().child(body))
+    let history = self.render_history(cx);
+    // The form on the left; the timeline of versions in the free space on the right (below the form on a narrow window).
+    v_flex().id("listing").flex_1().min_h_0().overflow_y_scrollbar().child(
+      h_flex()
+        .w_full()
+        .px_6()
+        .gap_6()
+        .flex_wrap()
+        .items_start()
+        .child(div().flex_1().flex_basis(rems(28.)).max_w(rems(44.)).child(body))
+        .child(div().w(rems(22.)).flex_none().py_6().child(history)),
+    )
   }
 
   /// The values of a field: stacked inside one border when both stores show, plain when there is one.
@@ -266,6 +277,7 @@ impl Workspace {
   /// The buttons at the bottom of the category sidebar: Save, and one button per store.
   pub(crate) fn listing_buttons(&mut self, cx: &mut Context<Self>) -> AnyElement {
     let l = self.settings.language;
+    let unsaved = self.has_unsaved_changes(cx);
     v_flex()
       .w_full()
       .flex_none()
@@ -285,6 +297,8 @@ impl Workspace {
           .label(trf(l, "updateStoreOf", &[store]))
           .outline()
           .w_full()
+          // Only a saved listing that differs from what the store has can be sent.
+          .disabled(unsaved || !self.differs_from_store(platform))
           .loading(self.store_loading[platform.index()])
           .on_click(cx.listener(move |this, _, window, cx| this.confirm_update_store(platform, window, cx)))
       }))

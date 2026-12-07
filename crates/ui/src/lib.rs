@@ -8,6 +8,7 @@ pub mod chat_edits;
 mod chat_view;
 mod connections_view;
 mod forms;
+mod history_view;
 pub mod i18n;
 mod listing_view;
 mod settings_view;

@@ -184,5 +184,12 @@
   "saveChangesTitle": "Save these changes?",
   "saveChangesText": "Saving keeps them on this computer. Use Update App Store or Update Google Play to send them to a store.",
   "emptyValue": "(empty)",
-  "serviceAccountIs": "Service account: {}"
+  "serviceAccountIs": "Service account: {}",
+  "history": "History",
+  "noHistory": "No versions yet. Each saved, read or sent value shows up here.",
+  "restore": "Restore",
+  "historySaved": "Saved",
+  "historyLoaded": "Read from the store",
+  "historySent": "Sent to the store",
+  "historyNotSaved": "The version history could not be saved. {}"
 }

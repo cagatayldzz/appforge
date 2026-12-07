@@ -184,5 +184,12 @@
   "saveChangesTitle": "Bu değişiklikler kaydedilsin mi?",
   "saveChangesText": "Kaydetmek bunları bu bilgisayarda tutar. Mağazaya göndermek için App Store veya Google Play güncelle düğmesini kullan.",
   "emptyValue": "(boş)",
-  "serviceAccountIs": "Servis hesabı: {}"
+  "serviceAccountIs": "Servis hesabı: {}",
+  "history": "Geçmiş",
+  "noHistory": "Henüz sürüm yok. Kaydedilen, okunan veya gönderilen her değer burada görünür.",
+  "restore": "Geri yükle",
+  "historySaved": "Kaydedildi",
+  "historyLoaded": "Mağazadan okundu",
+  "historySent": "Mağazaya gönderildi",
+  "historyNotSaved": "Sürüm geçmişi kaydedilemedi. {}"
 }

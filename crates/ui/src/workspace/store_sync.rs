@@ -79,7 +79,15 @@ impl Workspace {
     let l = self.settings.language;
     let app_id = app_id.to_owned();
     let locale = text.locale.clone();
+    let published = appforge_storage::ListingText {
+      name: text.name.clone(),
+      short_description: text.short_description.clone(),
+      description: text.description.clone(),
+    };
+    let fields = vec![("name", text.name.clone()), ("short", text.short_description.clone()), ("description", text.description.clone())];
+    self.record_history(platform, fields, appforge_storage::HistorySource::Loaded, window, cx);
     self.update_listing(platform, window, cx, |listing| {
+      listing.published = Some(published);
       listing.app_id = app_id;
       listing.name = text.name;
       listing.short_description = text.short_description;
@@ -135,6 +143,7 @@ impl Workspace {
     let Some(listing) = self.listing_of(platform).cloned() else { return };
     let text =
       StoreText { locale: String::new(), name: listing.name, short_description: listing.short_description, description: listing.description };
+    let sent = text.clone();
     let app_id = listing.app_id;
     let apple = self.settings.apple.clone();
     if platform == Platform::Ios && apple.is_none() || platform == Platform::Android && self.settings.google.is_none() {
@@ -168,7 +177,17 @@ impl Workspace {
         .update_in(cx, |this, window, cx| {
           this.store_loading[platform.index()] = false;
           match result {
-            Ok(()) => Self::success(window, cx, trf(l, "storeUpdated", &[platform.label()])),
+            Ok(()) => {
+              let published = appforge_storage::ListingText {
+                name: sent.name.clone(),
+                short_description: sent.short_description.clone(),
+                description: sent.description.clone(),
+              };
+              let fields = vec![("name", sent.name.clone()), ("short", sent.short_description.clone()), ("description", sent.description.clone())];
+              this.record_history(platform, fields, appforge_storage::HistorySource::Sent, window, cx);
+              this.update_listing(platform, window, cx, |listing| listing.published = Some(published));
+              Self::success(window, cx, trf(l, "storeUpdated", &[platform.label()]))
+            }
             Err(error) => {
               let error = this.with_account(platform, error);
               Self::error(window, cx, trf(l, "storeUpdateFailed", &[&error]))
