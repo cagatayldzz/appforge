@@ -67,6 +67,7 @@ impl Workspace {
     set_input(&self.listing.name, &listing.name, window, cx);
     set_input(&self.listing.short_description, &listing.short_description, window, cx);
     set_area(&self.listing.description, &listing.description, window, cx);
+    set_input(&self.listing.app_id, &listing.app_id, window, cx);
   }
 
   /// Opens a category on its iOS side.
@@ -133,17 +134,22 @@ impl Workspace {
 
   /// Keeps what is typed in the listing fields with the open category and platform.
   pub(crate) fn save_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let (name, short_description, description) =
-      (read_input(&self.listing.name, cx), read_input(&self.listing.short_description, cx), read_area(&self.listing.description, cx));
+    let (name, short_description, description, app_id) = (
+      read_input(&self.listing.name, cx),
+      read_input(&self.listing.short_description, cx),
+      read_area(&self.listing.description, cx),
+      read_input(&self.listing.app_id, cx),
+    );
     self.update_listing(window, cx, |listing| {
       listing.name = name;
       listing.short_description = short_description;
       listing.description = description;
+      listing.app_id = app_id;
     });
     Self::success(window, cx, tr(self.settings.language, "listingSaved"));
   }
 
-  fn update_listing(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {
+  pub(super) fn update_listing(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {
     let (Some(id), platform) = (self.selected_category.clone(), self.platform) else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
       change(match platform {

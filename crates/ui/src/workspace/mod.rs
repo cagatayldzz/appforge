@@ -6,6 +6,7 @@ mod categories;
 mod google;
 mod session;
 mod settings;
+mod store_sync;
 mod updates;
 
 pub use categories::Platform;
@@ -33,7 +34,7 @@ use gpui_kit::{
 };
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
-use crate::forms::{read_input, set_input};
+use crate::forms::{read_area, read_input, set_area, set_input};
 
 /// How long the window must be still before its place is written.
 const WINDOW_SAVE_DELAY: Duration = Duration::from_millis(500);
@@ -85,6 +86,8 @@ pub struct GoogleForm {
 pub struct AiForm {
   pub openai_key: Entity<InputState>,
   pub anthropic_key: Entity<InputState>,
+  /// The provider menu of the chat panel.
+  pub provider_select: Entity<SelectState<Vec<SharedString>>>,
   pub openai_model: Entity<SelectState<Vec<SharedString>>>,
   pub anthropic_model: Entity<SelectState<Vec<SharedString>>>,
 }
@@ -98,7 +101,7 @@ pub struct ChatMessage {
 /// The chat panel on the right of the window.
 pub struct Chat {
   pub open: bool,
-  pub input: Entity<InputState>,
+  pub input: Entity<TextareaState>,
   pub messages: Vec<ChatMessage>,
   pub busy: bool,
   pub scroll: ScrollHandle,
@@ -109,6 +112,8 @@ pub struct ListingForm {
   pub name: Entity<InputState>,
   pub short_description: Entity<InputState>,
   pub description: Entity<TextareaState>,
+  /// The bundle id or package name the listing is loaded for.
+  pub app_id: Entity<InputState>,
 }
 
 /// Tasks live on the workspace; replacing one cancels the previous one.
@@ -120,6 +125,7 @@ pub(crate) struct Tasks {
   pub(crate) header_file: Option<Task<()>>,
   pub(crate) folder_file: Option<Task<()>>,
   pub(crate) chat: Option<Task<()>>,
+  pub(crate) store: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) window: Option<Task<()>>,
 }
@@ -143,11 +149,15 @@ pub struct Workspace {
   /// The iOS / Android menu of the sidebar.
   pub platform_select: Entity<SelectState<Vec<SharedString>>>,
   pub listing: ListingForm,
+  /// The listing is being read from the store.
+  pub store_loading: bool,
   pub show_settings: bool,
   pub settings_page: SettingsPage,
   pub login: LoginForm,
   pub google: GoogleForm,
   pub ai_form: AiForm,
+  /// The provider whose saved API key is being replaced.
+  pub editing_key: Option<Provider>,
   pub chat: Chat,
   /// The language menu of Settings. Add a language to `Language::ALL` and it shows up here.
   pub language_select: Entity<SelectState<Vec<SharedString>>>,
@@ -182,6 +192,7 @@ impl Workspace {
       name: cx.new(|cx| InputState::new(window, cx)),
       short_description: cx.new(|cx| InputState::new(window, cx)),
       description: cx.new(|cx| TextareaState::new(window, cx).rows(12)),
+      app_id: cx.new(|cx| InputState::new(window, cx)),
     };
     let listing_subscriptions =
       [&listing.name, &listing.short_description].into_iter().map(|field| cx.observe(field, |_, _, cx| cx.notify())).collect::<Vec<_>>();
@@ -224,18 +235,32 @@ impl Workspace {
     };
     let (openai_model, openai_subscription) = model_select(Provider::OpenAi, settings.ai.model(Provider::OpenAi), window, cx);
     let (anthropic_model, anthropic_subscription) = model_select(Provider::Anthropic, settings.ai.model(Provider::Anthropic), window, cx);
+    let provider_names: Vec<SharedString> = Provider::ALL.iter().map(|provider| SharedString::new_static(provider.label())).collect();
+    let selected_provider = Provider::ALL.iter().position(|provider| *provider == settings.ai.provider).map(IndexPath::new);
+    let provider_select = cx.new(|cx| SelectState::new(provider_names, selected_provider, window, cx));
+    let provider_subscription = cx.subscribe_in(&provider_select, window, |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
+      let SelectEvent::Confirm(Some(label)) = event else { return };
+      if let Some(provider) = Provider::ALL.iter().find(|provider| provider.label() == label.as_ref()) {
+        if this.settings.ai.provider != *provider {
+          this.set_provider(*provider, window, cx);
+        }
+      }
+    });
     let ai_form = AiForm {
       openai_key: cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("sk-…")),
       anthropic_key: cx.new(|cx| InputState::new(window, cx).masked(true).placeholder("sk-ant-…")),
+      provider_select,
       openai_model,
       anthropic_model,
     };
-    let chat_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr(settings.language, "typeMessage")));
+    let chat_input =
+      cx.new(|cx| TextareaState::new(window, cx).auto_grow(1, 6).submit_on_enter(true).placeholder(tr(settings.language, "typeMessage")));
     let chat_subscription = cx.subscribe_in(&chat_input, window, |this, _, event: &InputEvent, window, cx| {
-      if matches!(event, InputEvent::PressEnter { .. }) {
+      if matches!(event, InputEvent::PressEnter { shift: false, .. }) {
         this.send_chat(window, cx);
       }
     });
+    let chat_observer = cx.observe(&chat_input, |_, _, cx| cx.notify());
     let chat = Chat { open: false, input: chat_input, messages: Vec::new(), busy: false, scroll: ScrollHandle::new() };
     let secrets = secret_store(&data_dir);
     let mut this = Self {
@@ -251,11 +276,13 @@ impl Workspace {
       category_name: cx.new(|cx| InputState::new(window, cx)),
       platform_select,
       listing,
+      store_loading: false,
       show_settings: false,
       settings_page: SettingsPage::General,
       login,
       google: GoogleForm::default(),
       ai_form,
+      editing_key: None,
       chat,
       language_select,
       _subscriptions: std::iter::once(language_subscription)
@@ -268,7 +295,7 @@ impl Workspace {
             async {}
           }),
         ])
-        .chain([platform_subscription, openai_subscription, anthropic_subscription, chat_subscription])
+        .chain([platform_subscription, chat_observer, provider_subscription, openai_subscription, anthropic_subscription, chat_subscription])
         .chain(listing_subscriptions)
         .chain(std::iter::once(description_subscription))
         .collect(),

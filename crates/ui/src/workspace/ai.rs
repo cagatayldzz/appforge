@@ -20,6 +20,9 @@ impl Workspace {
 
   pub fn set_provider(&mut self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
     self.settings.ai.provider = provider;
+    if let Some(index) = Provider::ALL.iter().position(|candidate| *candidate == provider) {
+      self.ai_form.provider_select.update(cx, |select, cx| select.set_selected_index(Some(IndexPath::new(index)), window, cx));
+    }
     self.save_settings(window, cx);
     cx.notify();
   }
@@ -49,6 +52,7 @@ impl Workspace {
             if !this.settings.ai.saved_keys.contains(&provider) {
               this.settings.ai.saved_keys.push(provider);
             }
+            this.editing_key = None;
             this.save_settings(window, cx);
             cx.notify();
           }
@@ -56,6 +60,17 @@ impl Workspace {
         })
         .ok();
     }));
+  }
+
+  /// Shows the key field again so the saved key can be replaced.
+  pub fn start_key_edit(&mut self, provider: Provider, cx: &mut Context<Self>) {
+    self.editing_key = Some(provider);
+    cx.notify();
+  }
+
+  pub fn cancel_key_edit(&mut self, cx: &mut Context<Self>) {
+    self.editing_key = None;
+    cx.notify();
   }
 
   pub fn remove_key(&mut self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
@@ -77,6 +92,14 @@ impl Workspace {
       let input = self.chat.input.clone();
       window.defer(cx, move |window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
     }
+    cx.notify();
+  }
+
+  /// Starts a new conversation.
+  pub fn clear_chat(&mut self, cx: &mut Context<Self>) {
+    self.chat.messages.clear();
+    self.chat.busy = false;
+    self.tasks.chat = None;
     cx.notify();
   }
 
@@ -106,7 +129,7 @@ impl Workspace {
   /// Sends what is typed in the chat and adds the answer when it arrives.
   pub fn send_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let l = self.settings.language;
-    let text = read_input(&self.chat.input, cx);
+    let text = read_area(&self.chat.input, cx);
     if text.is_empty() || self.chat.busy {
       return;
     }
@@ -115,7 +138,7 @@ impl Workspace {
       Self::error(window, cx, tr(l, "addKeyFirst"));
       return;
     }
-    set_input(&self.chat.input, "", window, cx);
+    set_area(&self.chat.input, "", window, cx);
     self.chat.messages.push(ChatMessage { from_user: true, text: text.into() });
     self.chat.busy = true;
     self.chat.scroll.scroll_to_bottom();

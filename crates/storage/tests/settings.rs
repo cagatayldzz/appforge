@@ -53,8 +53,13 @@ fn missing_fields_fall_back_to_defaults_and_old_fields_are_ignored() {
 fn categories_keep_one_listing_per_store() {
   let dir = temporary_dir("categories");
   let path = dir.join("settings.json");
-  let ios =
-    StoreListing { name: "Hexumi".into(), short_description: "Hex word puzzle".into(), description: "A calm puzzle.".into(), header_image: None };
+  let ios = StoreListing {
+    name: "Hexumi".into(),
+    short_description: "Hex word puzzle".into(),
+    description: "A calm puzzle.".into(),
+    header_image: None,
+    app_id: "com.example.hexumi".into(),
+  };
   let android = StoreListing { header_image: Some("/images/header.png".into()), ..ios.clone() };
   let settings = Settings {
     language: Language::Turkish,

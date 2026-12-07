@@ -29,6 +29,8 @@ pub struct StoreListing {
   pub description: String,
   /// The header image file the user chose (the feature graphic on Google Play).
   pub header_image: Option<PathBuf>,
+  /// What identifies the app in its store: the bundle id on the App Store, the package name on Google Play.
+  pub app_id: String,
 }
 
 /// A group of one product's apps: the name the user gave it, its listing in each store and the project folder of each app.

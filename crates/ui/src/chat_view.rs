@@ -5,19 +5,21 @@ use crate::{
   theme::{colors, FONT_SIZE, FONT_SIZE_SM},
   workspace::Workspace,
 };
+use appforge_ai::Provider;
 use gpui_kit::{
   component::{
     button::{Button, ButtonVariants as _},
     h_flex,
-    input::Input,
-    v_flex, ActiveTheme, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
+    input::Textarea,
+    select::Select,
+    v_flex, ActiveTheme, Disableable as _, FocusableExt as _, Icon, IconName, Selectable as _, Sizable as _,
   },
   prelude::FluentBuilder as _,
   *,
 };
 
 /// The width of the chat panel.
-const CHAT_WIDTH: f32 = 360.;
+pub(crate) const CHAT_WIDTH: f32 = 360.;
 
 impl Workspace {
   /// The button at the right of the title bar that opens and closes the chat.
@@ -44,11 +46,24 @@ impl Workspace {
       .justify_between()
       .child(div().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(tr(l, "aiAssistant")))
       .child(
-        Button::new("close-chat")
-          .icon(Icon::new(IconName::Close))
-          .ghost()
-          .xsmall()
-          .on_click(cx.listener(|this, _, window, cx| this.toggle_chat(window, cx))),
+        h_flex()
+          .gap_1()
+          .child(
+            Button::new("new-chat")
+              .icon(Icon::new(IconName::Plus))
+              .ghost()
+              .xsmall()
+              .disabled(self.chat.messages.is_empty())
+              .tooltip(tr(l, "newChat"))
+              .on_click(cx.listener(|this, _, _, cx| this.clear_chat(cx))),
+          )
+          .child(
+            Button::new("close-chat")
+              .icon(Icon::new(IconName::Close))
+              .ghost()
+              .xsmall()
+              .on_click(cx.listener(|this, _, window, cx| this.toggle_chat(window, cx))),
+          ),
       );
     let provider = self.settings.ai.provider;
     let body: AnyElement = if !self.settings.ai.has_key(provider) {
@@ -86,22 +101,39 @@ impl Workspace {
         .children(self.chat.busy.then(|| div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "thinking"))))
         .into_any_element()
     };
-    let footer = h_flex()
-      .flex_none()
-      .gap_2()
-      .p_3()
-      .items_center()
-      .border_t_1()
+    let model_select = match provider {
+      Provider::OpenAi => &self.ai_form.openai_model,
+      Provider::Anthropic => &self.ai_form.anthropic_model,
+    };
+    // A rounded box like a modern chat composer: the message on top, the provider and model menus and Send below.
+    let composer = v_flex()
+      .w_full()
+      .gap_1()
+      .p_2()
+      .rounded_xl()
+      .border_1()
       .border_color(c.border)
-      .child(div().flex_1().min_w_0().child(Input::new(&self.chat.input)))
+      .bg(theme.background)
+      .child(Textarea::new(&self.chat.input).appearance(false))
       .child(
-        Button::new("send-chat")
-          .icon(Icon::new(IconName::ArrowUp))
-          .primary()
-          .disabled(self.chat.busy)
-          .tooltip(tr(l, "send"))
-          .on_click(cx.listener(|this, _, window, cx| this.send_chat(window, cx))),
+        h_flex()
+          .gap_1()
+          .items_center()
+          .child(div().w(rems(6.5)).child(Select::new(&self.ai_form.provider_select).small().appearance(false).focus_ring(false)))
+          .child(div().flex_1().min_w_0().child(Select::new(model_select).small().appearance(false).focus_ring(false)))
+          .child(
+            Button::new("send-chat")
+              .icon(Icon::new(IconName::ArrowUp))
+              .primary()
+              .small()
+              .rounded_full()
+              .disabled(self.chat.busy || self.chat.input.read(cx).value().trim().is_empty())
+              .tooltip(tr(l, "send"))
+              .on_click(cx.listener(|this, _, window, cx| this.send_chat(window, cx))),
+          ),
       );
+    let hint = div().px_1().pt_1().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "chatHint"));
+    let footer = v_flex().flex_none().p_3().child(composer).child(hint);
     v_flex().w(px(CHAT_WIDTH)).h_full().flex_none().bg(c.surface).border_l_1().border_color(c.border).child(header).child(body).child(footer)
   }
 }

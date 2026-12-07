@@ -58,7 +58,7 @@
   "primaryCategory": "Birincil Kategori",
   "secondaryCategory": "İkincil Kategori",
   "privacyChoicesUrl": "Kullanıcı Gizlilik Tercihleri URL’si (isteğe bağlı)",
-  "bundleId": "Paket Kimliği",
+  "bundleId": "Bundle ID",
   "sku": "SKU",
   "newCategory": "Yeni kategori",
   "categoryName": "Kategori adı",
@@ -126,5 +126,17 @@
   "addKeyFirst": "Sohbeti kullanmak için Ayarlar'dan bir API anahtarı ekle.",
   "openAiSettings": "AI ayarlarını aç",
   "aiKeysStay": "Sohbet kendi API anahtarını kullanır. Anahtar macOS Keychain'de kalır ve yalnızca kullandığın sağlayıcıya gönderilir.",
-  "pricePerMillion": "Milyon token fiyatı, giriş / çıkış: {}"
+  "pricePerMillion": "Milyon token fiyatı, giriş / çıkış: {}",
+  "replaceKey": "Anahtarı değiştir",
+  "newChat": "Yeni sohbet",
+  "chatHint": "Göndermek için Enter, yeni satır için Shift+Enter",
+  "fromTheStore": "Mağazadan al",
+  "packageName": "Paket adı",
+  "bundleIdHint": "Uygulamanın App Store Connect'teki bundle ID'si. Bilgiler App Store Connect anahtarınla okunur.",
+  "packageNameHint": "Uygulamanın Google Play'deki paket adı. Bilgiler servis hesabınla okunur.",
+  "loadFromStore": "Mağazadan yükle",
+  "enterTheAppId": "Önce bundle ID veya paket adını gir.",
+  "connectIosFirst": "Önce Ayarlar'dan App Store Connect'e bağlan.",
+  "connectAndroidFirst": "Önce Ayarlar'dan Google Play'e bağlan.",
+  "listingLoaded": "Mağaza bilgileri yüklendi ({})."
 }

@@ -12,6 +12,8 @@ pub enum Error {
     message: String,
   },
   Unexpected(String),
+  /// Google Play said no, or the service account is not usable.
+  Play(String),
 }
 
 impl fmt::Display for Error {
@@ -24,6 +26,7 @@ impl fmt::Display for Error {
       }
       Self::Api { status: 403, message } => write!(formatter, "This API key's role is not allowed to do that (403): {message}"),
       Self::Api { status, message } => write!(formatter, "App Store Connect returned an error ({status}): {message}"),
+      Self::Play(message) => write!(formatter, "Google Play: {message}"),
       Self::Unexpected(message) => write!(formatter, "Unexpected answer from App Store Connect: {message}"),
     }
   }

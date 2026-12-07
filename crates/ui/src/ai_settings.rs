@@ -14,7 +14,7 @@ use gpui_kit::{
     input::Input,
     select::Select,
     tag::Tag,
-    v_flex, Disableable as _,
+    v_flex, Icon, IconName,
   },
   *,
 };
@@ -52,24 +52,52 @@ impl Workspace {
         .into_any_element()
     };
     let label = |text: SharedString| div().text_size(FONT_SIZE_SM).font_weight(FontWeight::MEDIUM).text_color(c.text_secondary).child(text);
-    let key_row = h_flex()
-      .gap_2()
-      .items_center()
-      .child(div().flex_1().min_w_0().child(Input::new(key_input).mask_toggle()))
-      .child(
-        Button::new(SharedString::from(format!("save-key-{}", provider.label())))
-          .label(tr(l, "save"))
-          .primary()
-          .on_click(cx.listener(move |this, _, window, cx| this.save_key(provider, window, cx))),
-      )
-      .children(has_key.then(|| {
-        Button::new(SharedString::from(format!("remove-key-{}", provider.label())))
-          .label(tr(l, "remove"))
-          .outline()
-          .disabled(false)
-          .on_click(cx.listener(move |this, _, window, cx| this.remove_key(provider, window, cx)))
-      }));
-    let status = tr(l, if has_key { "aiKeySaved" } else { "aiKeyMissing" });
+    let editing = self.editing_key == Some(provider);
+    let key_area: AnyElement = if has_key && !editing {
+      // A saved key is not shown again: only that it is there, and how to replace or remove it.
+      h_flex()
+        .w_full()
+        .gap_2()
+        .items_center()
+        .child(Icon::new(IconName::Check).size_4().text_color(c.success))
+        .child(div().flex_1().min_w_0().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "aiKeySaved")))
+        .child(
+          Button::new(SharedString::from(format!("replace-key-{}", provider.label())))
+            .label(tr(l, "replaceKey"))
+            .outline()
+            .on_click(cx.listener(move |this, _, _, cx| this.start_key_edit(provider, cx))),
+        )
+        .child(
+          Button::new(SharedString::from(format!("remove-key-{}", provider.label())))
+            .label(tr(l, "remove"))
+            .outline()
+            .on_click(cx.listener(move |this, _, window, cx| this.remove_key(provider, window, cx))),
+        )
+        .into_any_element()
+    } else {
+      v_flex()
+        .gap_1p5()
+        .child(
+          h_flex()
+            .gap_2()
+            .items_center()
+            .child(div().flex_1().min_w_0().child(Input::new(key_input).mask_toggle()))
+            .child(
+              Button::new(SharedString::from(format!("save-key-{}", provider.label())))
+                .label(tr(l, "save"))
+                .primary()
+                .on_click(cx.listener(move |this, _, window, cx| this.save_key(provider, window, cx))),
+            )
+            .children(editing.then(|| {
+              Button::new(SharedString::from(format!("cancel-key-{}", provider.label())))
+                .label(tr(l, "cancel"))
+                .outline()
+                .on_click(cx.listener(|this, _, _, cx| this.cancel_key_edit(cx)))
+            })),
+        )
+        .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "aiKeyMissing")))
+        .into_any_element()
+    };
     let body = v_flex()
       .gap_3()
       .child(
@@ -79,13 +107,7 @@ impl Workspace {
           .child(Select::new(model_select))
           .children(price.map(|price| div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(price))),
       )
-      .child(
-        v_flex()
-          .gap_1p5()
-          .child(label(tr(l, "apiKey")))
-          .child(key_row)
-          .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(status)),
-      );
+      .child(v_flex().gap_1p5().child(label(tr(l, "apiKey"))).child(key_area));
     card(provider.label(), None, Some(action), body, &c)
   }
 }
