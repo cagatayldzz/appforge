@@ -106,8 +106,14 @@ impl Workspace {
       Self::error(window, cx, tr(self.settings.language, "enterACategoryName"));
       return;
     }
-    // The bundle id and package name are edited on the same page.
+    // The bundle id and package name are edited on the same page. A new one is read from its store right after saving,
+    // so the button does not have to be pressed too.
+    let mut to_load = Vec::new();
     for platform in [Platform::Ios, Platform::Android] {
+      let typed = read_input(&self.listings.of(platform).app_id, cx);
+      if !typed.is_empty() && self.listing_of(platform).is_some_and(|listing| listing.app_id != typed) {
+        to_load.push(platform);
+      }
       self.commit_listing_fields(platform, window, cx);
     }
     let Some(id) = self.selected_category.clone() else { return };
@@ -116,6 +122,9 @@ impl Workspace {
     }
     self.save_settings(window, cx);
     self.editing_category = false;
+    for platform in to_load {
+      self.load_from_store(platform, window, cx);
+    }
     cx.notify();
   }
 

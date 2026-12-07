@@ -132,8 +132,8 @@
   "chatHint": "Enter to send, Shift+Enter for a new line",
   "fromTheStore": "From the store",
   "packageName": "Package name",
-  "bundleIdHint": "The bundle id of the app in App Store Connect. Its listing is read with your App Store Connect key.",
-  "packageNameHint": "The package name of the app in Google Play. Its listing is read with your service account.",
+  "bundleIdHint": "The bundle id of the app in App Store Connect. Its listing is read with your App Store Connect key when you save a new one, or with Load from store.",
+  "packageNameHint": "The package name of the app in Google Play. Its listing is read with your service account when you save a new one, or with Load from store.",
   "loadFromStore": "Load from store",
   "enterTheAppId": "Enter the bundle id or package name first.",
   "connectIosFirst": "Connect App Store Connect in Settings first.",
@@ -183,5 +183,6 @@
   "chatEditApplied": "Put into the form. Review it and press Save.",
   "saveChangesTitle": "Save these changes?",
   "saveChangesText": "Saving keeps them on this computer. Use Update App Store or Update Google Play to send them to a store.",
-  "emptyValue": "(empty)"
+  "emptyValue": "(empty)",
+  "serviceAccountIs": "Service account: {}"
 }

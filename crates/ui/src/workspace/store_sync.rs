@@ -28,7 +28,7 @@ impl Workspace {
     let secrets = self.secrets.clone();
     self.store_loading[platform.index()] = true;
     let requested = app_id.clone();
-    self.tasks.store = Some(cx.spawn_in(window, async move |this, cx| {
+    self.tasks.store[platform.index()] = Some(cx.spawn_in(window, async move |this, cx| {
       let result = cx
         .background_spawn(async move {
           let missing = |name: &str| format!("The {name} key is missing from the Keychain. Connect again in Settings.");
@@ -54,7 +54,10 @@ impl Workspace {
           match result {
             Ok(text) if this.selected_category == category_id => this.apply_store_text(platform, &requested, text, window, cx),
             Ok(_) => {}
-            Err(error) => Self::error(window, cx, error),
+            Err(error) => {
+              let error = this.with_account(platform, error);
+              Self::error(window, cx, error)
+            }
           }
           cx.notify();
         })
@@ -131,7 +134,7 @@ impl Workspace {
     }
     let secrets = self.secrets.clone();
     self.store_loading[platform.index()] = true;
-    self.tasks.store = Some(cx.spawn_in(window, async move |this, cx| {
+    self.tasks.store[platform.index()] = Some(cx.spawn_in(window, async move |this, cx| {
       let result = cx
         .background_spawn(async move {
           let missing = |name: &str| format!("The {name} key is missing from the Keychain. Connect again in Settings.");
@@ -157,12 +160,25 @@ impl Workspace {
           this.store_loading[platform.index()] = false;
           match result {
             Ok(()) => Self::success(window, cx, trf(l, "storeUpdated", &[platform.label()])),
-            Err(error) => Self::error(window, cx, trf(l, "storeUpdateFailed", &[&error])),
+            Err(error) => {
+              let error = this.with_account(platform, error);
+              Self::error(window, cx, trf(l, "storeUpdateFailed", &[&error]))
+            }
           }
           cx.notify();
         })
         .ok();
     }));
     cx.notify();
+  }
+
+  /// A refused Google Play call says which service account to give access to.
+  fn with_account(&self, platform: Platform, error: String) -> String {
+    match (&self.settings.google, platform) {
+      (Some(account), Platform::Android) if error.contains("Users and permissions") => {
+        format!("{error} {}", trf(self.settings.language, "serviceAccountIs", &[&account.client_email]))
+      }
+      _ => error,
+    }
   }
 }

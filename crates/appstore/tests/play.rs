@@ -48,7 +48,7 @@ fn a_refused_service_account_says_to_check_play_console() {
     ("POST /androidpublisher/v3/applications/com.example.app/edits", 403, r#"{"error":{"message":"The caller does not have permission"}}"#),
   ]);
   let error = PlayClient::with_urls(&url, Some(&format!("{url}/token"))).listing(&key(), "com.example.app").unwrap_err().to_string();
-  assert!(error.contains("Play Console"), "{error}");
+  assert!(error.contains("Play Console") && error.contains("Users and permissions"), "{error}");
 }
 
 #[test]

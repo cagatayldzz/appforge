@@ -189,7 +189,8 @@ pub(crate) struct Tasks {
   pub(crate) folder_file: Option<Task<()>>,
   pub(crate) chat: Option<Task<()>>,
   pub(crate) chat_history: Option<Task<()>>,
-  pub(crate) store: Option<Task<()>>,
+  /// One per platform, so reading one store never cancels the other.
+  pub(crate) store: [Option<Task<()>>; 2],
   pub(crate) sync: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) window: Option<Task<()>>,

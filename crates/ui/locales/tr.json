@@ -132,8 +132,8 @@
   "chatHint": "Göndermek için Enter, yeni satır için Shift+Enter",
   "fromTheStore": "Mağazadan al",
   "packageName": "Paket adı",
-  "bundleIdHint": "Uygulamanın App Store Connect'teki bundle ID'si. Bilgiler App Store Connect anahtarınla okunur.",
-  "packageNameHint": "Uygulamanın Google Play'deki paket adı. Bilgiler servis hesabınla okunur.",
+  "bundleIdHint": "App Store Connect'teki uygulamanın bundle kimliği. Yeni bir tane kaydedince bilgileri App Store Connect anahtarınla otomatik okunur; yeniden okumak için Mağazadan yükle'yi kullan.",
+  "packageNameHint": "Google Play'deki uygulamanın paket adı. Yeni bir tane kaydedince bilgileri servis hesabınla otomatik okunur; yeniden okumak için Mağazadan yükle'yi kullan.",
   "loadFromStore": "Mağazadan yükle",
   "enterTheAppId": "Önce bundle ID veya paket adını gir.",
   "connectIosFirst": "Önce Ayarlar'dan App Store Connect'e bağlan.",
@@ -183,5 +183,6 @@
   "chatEditApplied": "Forma yazıldı. Gözden geçirip Kaydet'e bas.",
   "saveChangesTitle": "Bu değişiklikler kaydedilsin mi?",
   "saveChangesText": "Kaydetmek bunları bu bilgisayarda tutar. Mağazaya göndermek için App Store veya Google Play güncelle düğmesini kullan.",
-  "emptyValue": "(boş)"
+  "emptyValue": "(boş)",
+  "serviceAccountIs": "Servis hesabı: {}"
 }

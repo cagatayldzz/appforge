@@ -41,7 +41,7 @@ impl PlayClient {
   fn failure(status: u16, value: &Value) -> Error {
     let message = value["error"]["message"].as_str().unwrap_or("No details");
     Error::Play(match status {
-      401 | 403 => format!("access was refused ({status}): {message}. Check that the service account has access to this app in Play Console."),
+      401 | 403 => format!("Google Play refused access ({status}): {message}. In Play Console, open Users and permissions, invite the service account and let it edit this app's store listing. A new permission can take a few minutes to apply."),
       404 => format!("the app was not found ({status}): {message}. Check the package name."),
       _ => format!("error {status}: {message}"),
     })
