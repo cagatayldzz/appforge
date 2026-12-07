@@ -3,6 +3,7 @@
 use crate::i18n::{tr, trf};
 mod ai;
 mod categories;
+mod chat_context;
 mod chats;
 mod google;
 mod session;
@@ -18,14 +19,7 @@ pub(crate) fn chat_time(seconds: u64) -> String {
 
 pub use categories::Platform;
 
-/// Which platforms one field of the listing form shows: both stacked, or one.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum ListingTab {
-  #[default]
-  All,
-  Ios,
-  Android,
-}
+pub use appforge_storage::ListingTab;
 
 /// Which categories the home page lists.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -313,6 +307,7 @@ impl Workspace {
       scroll: ScrollHandle::new(),
     };
     let secrets = secret_store(&data_dir);
+    let field_tabs = settings.listing_tabs;
     let mut this = Self {
       data_dir,
       updates: updates::Updates::default(),
@@ -324,7 +319,7 @@ impl Workspace {
       home_filter: HomeFilter::default(),
       category_name: cx.new(|cx| InputState::new(window, cx)),
       listings,
-      field_tabs: [ListingTab::default(); 4],
+      field_tabs,
       open_notes: Vec::new(),
       store_loading: [false; 2],
       show_settings: false,

@@ -116,3 +116,13 @@ fn the_theme_defaults_to_the_system_and_is_kept() {
   std::fs::write(&path, "{}").unwrap();
   assert_eq!(Settings::load(&path).unwrap().theme, ThemePreference::System);
 }
+
+#[test]
+fn the_tab_of_each_listing_field_is_kept() {
+  use appforge_storage::ListingTab;
+  assert_eq!(Settings::default().listing_tabs, [ListingTab::All; 4]);
+  let dir = tempfile::tempdir().unwrap();
+  let path = dir.path().join("settings.json");
+  std::fs::write(&path, r#"{"listing_tabs":["all","ios","android","all"]}"#).unwrap();
+  assert_eq!(Settings::load(&path).unwrap().listing_tabs, [ListingTab::All, ListingTab::Ios, ListingTab::Android, ListingTab::All]);
+}

@@ -13,6 +13,7 @@ pub use dev_secrets::FileSecrets;
 pub use paths::data_dir;
 pub use secrets::{Keychain, MemorySecrets, SecretError, SecretKey, SecretStore};
 pub use settings::{
-  AiSettings, AppleAccount, Category, GoogleAccount, Language, Settings, StoreListing, SyncSettings, ThemePreference, WindowMode, WindowState,
+  AiSettings, AppleAccount, Category, GoogleAccount, Language, ListingTab, Settings, StoreListing, SyncSettings, ThemePreference, WindowMode,
+  WindowState,
 };
 pub use sync::{merge, PortableCategory, PortableData, PortableListing, SyncError, SyncRepo, SyncReport};

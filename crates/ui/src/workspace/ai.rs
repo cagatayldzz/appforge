@@ -3,8 +3,8 @@
 use super::*;
 use appforge_ai::Message;
 
-/// The panel talks about the open category when there is one.
-const SYSTEM_PROMPT: &str = "You are the assistant inside AppForge, a desktop tool that prepares App Store and Google Play listings. \
+/// The panel is told which screen and product the user has open (`screen_context`).
+pub(super) const SYSTEM_PROMPT: &str = "You are the assistant inside AppForge, a desktop tool that prepares App Store and Google Play listings. \
 Answer briefly and concretely. Respect the store limits: the app name is 30 characters, the App Store subtitle is 30, \
 the Google Play short description is 80 and the full description is 4,000.";
 
@@ -101,26 +101,6 @@ impl Workspace {
     cx.notify();
   }
 
-  /// What the model is told about the open category.
-  fn chat_system_prompt(&self) -> String {
-    let Some(category) = self.category() else { return SYSTEM_PROMPT.to_owned() };
-    let describe = |platform: Platform, listing: &appforge_storage::StoreListing| {
-      format!(
-        "{}: name \"{}\"; short description \"{}\"; full description \"{}\".",
-        platform.label(),
-        listing.name,
-        listing.short_description,
-        listing.description
-      )
-    };
-    format!(
-      "{SYSTEM_PROMPT}\n\nThe user has the product \"{}\" open. Its listings now. {} {}",
-      category.name,
-      describe(Platform::Ios, &category.ios),
-      describe(Platform::Android, &category.android)
-    )
-  }
-
   /// Sends what is typed in the chat and adds the answer when it arrives.
   pub fn send_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let l = self.settings.language;
@@ -140,7 +120,7 @@ impl Workspace {
     self.chat.busy = true;
     self.chat.scroll.scroll_to_bottom();
     let model = self.settings.ai.model(provider).to_owned();
-    let system = self.chat_system_prompt();
+    let system = format!("{SYSTEM_PROMPT}\n\n{}", self.screen_context(cx));
     let history: Vec<Message> =
       self.chat.messages.iter().map(|message| Message { from_user: message.from_user, text: message.text.to_string() }).collect();
     let secrets = self.secrets.clone();

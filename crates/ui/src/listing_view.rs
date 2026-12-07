@@ -74,6 +74,15 @@ impl Workspace {
     v_flex().id("listing").flex_1().min_h_0().overflow_y_scrollbar().child(div().w_full().max_w(rems(44.)).px_6().child(body))
   }
 
+  /// The values of a field: stacked inside one border when both stores show, plain when there is one.
+  fn grouped(values: Vec<AnyElement>, c: &crate::theme::Colors) -> AnyElement {
+    if values.len() > 1 {
+      v_flex().w_full().gap_3().p_3().rounded_lg().border_1().border_color(c.border).children(values).into_any_element()
+    } else {
+      v_flex().w_full().gap_2().children(values).into_any_element()
+    }
+  }
+
   /// The platforms a field shows.
   fn shown(&self, field: ListingField) -> Vec<Platform> {
     match self.field_tabs[field.index()] {
@@ -96,12 +105,14 @@ impl Workspace {
         ListingTab::Android => 2,
       })
       .child(Tab::new().label(tr(l, "filterAll")))
-      .child(Tab::new().prefix(platform_logo(Platform::Ios).size_4()).label(Platform::Ios.label()))
-      .child(Tab::new().prefix(platform_logo(Platform::Android).size_4()).label(Platform::Android.label()))
-      .on_click(move |index, _, cx| {
+      .child(Tab::new().child(h_flex().gap_1p5().items_center().child(platform_logo(Platform::Ios).size_4()).child(Platform::Ios.label())))
+      .child(Tab::new().child(h_flex().gap_1p5().items_center().child(platform_logo(Platform::Android).size_4()).child(Platform::Android.label())))
+      .on_click(move |index, window, cx| {
         let tab = [ListingTab::All, ListingTab::Ios, ListingTab::Android][(*index).min(2)];
         workspace.update(cx, |this, cx| {
           this.field_tabs[field.index()] = tab;
+          this.settings.listing_tabs = this.field_tabs;
+          this.save_settings(window, cx);
           cx.notify();
         });
       })
@@ -169,7 +180,7 @@ impl Workspace {
       shown.iter().map(|platform| tr(l, if *platform == Platform::Ios { "noteShortIos" } else { "noteShortAndroid" })).collect();
     let header = self.field_header(field, title, warning, cx);
     let note = matches!(field, ListingField::Short).then(|| self.difference_note(field.id(), notes, &c)).flatten();
-    v_flex().w_full().gap_2().child(header).children(note).children(values).into_any_element()
+    v_flex().w_full().gap_2().child(header).children(note).child(Self::grouped(values, &c)).into_any_element()
   }
 
   /// The header image: a preview and the buttons for each shown store.
@@ -219,7 +230,7 @@ impl Workspace {
         v_flex().w_full().gap_2().child(Self::value_line(platform, image.is_some(), None, &c)).children(preview).child(actions).into_any_element()
       })
       .collect();
-    v_flex().w_full().gap_2().child(header).children(note).children(values).into_any_element()
+    v_flex().w_full().gap_2().child(header).children(note).child(Self::grouped(values, &c)).into_any_element()
   }
 
   /// The warning button of a field that differs between the stores; it opens the explanation under the field.

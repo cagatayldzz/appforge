@@ -52,6 +52,16 @@ pub struct Category {
   pub removed: bool,
 }
 
+/// Which platforms one field of the listing form shows: both stacked, or one.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ListingTab {
+  #[default]
+  All,
+  Ios,
+  Android,
+}
+
 /// The look of the window: follow the system, or always light or dark.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -160,6 +170,8 @@ pub struct Settings {
   pub skip_update_check_on_launch: bool,
   pub language: Language,
   pub theme: ThemePreference,
+  /// The tab of each field of the listing form (name, short description, full description, header image), as it was left.
+  pub listing_tabs: [ListingTab; 4],
   pub apple: Option<AppleAccount>,
   pub google: Option<GoogleAccount>,
   pub ai: AiSettings,
