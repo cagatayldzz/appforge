@@ -45,7 +45,7 @@ A title band (drag area, the rail color, 40 px, with the window buttons centered
 
 - The **activity bar** (56 px): the Home button, one avatar button per category (its first letter; a logo is chosen later), the Add category button, and Settings at the bottom.
 - The **home page**: a grid of category cards. A card opens the category.
-- A **category**: a bar with its name, the iOS / Android switch and an edit button, then the store listing of the platform that shows. The listing holds the fields both stores require, which are the app name (30 characters), a short description (30 on the App Store, where it is the subtitle; 80 on Google Play), the full description (4,000) and a header image (the feature graphic on Google Play). They are kept per platform in `settings.json`; nothing is sent to a store yet. The edit page renames or deletes the category.
+- A **category**: the sidebar (280 px) holds its name with an edit button and a row for iOS and one for Android; the main area shows the store listing of the platform that is chosen. The listing holds the fields both stores require, which are the app name (30 characters), a short description (30 on the App Store, where it is the subtitle; 80 on Google Play), the full description (4,000) and a header image (the feature graphic on Google Play). They are kept per platform in `settings.json`; nothing is sent to a store yet. The edit page renames or deletes the category.
 - **Settings** has the sidebar (General, Connections, About). Connections holds the App Store Connect key for iOS (Issuer ID, Key ID, `.p8`) and the Google Play service account JSON for Android.
 
 ## Interface rules
