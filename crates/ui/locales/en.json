@@ -138,5 +138,6 @@
   "enterTheAppId": "Enter the bundle id or package name first.",
   "connectIosFirst": "Connect App Store Connect in Settings first.",
   "connectAndroidFirst": "Connect Google Play in Settings first.",
-  "listingLoaded": "Listing loaded from the store ({})."
+  "listingLoaded": "Listing loaded from the store ({}).",
+  "listingSavedFor": "Saved the {} listing."
 }

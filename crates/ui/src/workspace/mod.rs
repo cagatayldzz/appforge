@@ -107,13 +107,42 @@ pub struct Chat {
   pub scroll: ScrollHandle,
 }
 
-/// The fields of the store listing of the open category and platform.
+/// The fields of the store listing of one platform of the open category.
 pub struct ListingForm {
   pub name: Entity<InputState>,
   pub short_description: Entity<InputState>,
   pub description: Entity<TextareaState>,
   /// The bundle id or package name the listing is loaded for.
   pub app_id: Entity<InputState>,
+}
+
+/// The listing fields of both platforms.
+pub struct Listings {
+  pub ios: ListingForm,
+  pub android: ListingForm,
+}
+
+impl Listings {
+  pub fn of(&self, platform: Platform) -> &ListingForm {
+    match platform {
+      Platform::Ios => &self.ios,
+      Platform::Android => &self.android,
+    }
+  }
+}
+
+/// The fields of one platform's listing, and the subscriptions that redraw the screen as they change (the counters).
+fn new_listing_form(window: &mut Window, cx: &mut Context<Workspace>) -> (ListingForm, Vec<Subscription>) {
+  let form = ListingForm {
+    name: cx.new(|cx| InputState::new(window, cx)),
+    short_description: cx.new(|cx| InputState::new(window, cx)),
+    description: cx.new(|cx| TextareaState::new(window, cx).rows(12)),
+    app_id: cx.new(|cx| InputState::new(window, cx)),
+  };
+  let mut subscriptions: Vec<Subscription> =
+    [&form.name, &form.short_description].into_iter().map(|field| cx.observe(field, |_, _, cx| cx.notify())).collect();
+  subscriptions.push(cx.observe(&form.description, |_, _, cx| cx.notify()));
+  (form, subscriptions)
 }
 
 /// Tasks live on the workspace; replacing one cancels the previous one.
@@ -139,18 +168,15 @@ pub struct Workspace {
   pub(crate) secrets: Arc<dyn SecretStore>,
   /// The category open in the main area; none shows the home page with every category.
   pub selected_category: Option<String>,
-  /// Which platform of the open category shows.
-  pub platform: Platform,
   /// The edit page of the open category shows instead of a platform.
   pub editing_category: bool,
   /// The tab of the home page.
   pub home_filter: HomeFilter,
   pub category_name: Entity<InputState>,
-  /// The iOS / Android menu of the sidebar.
-  pub platform_select: Entity<SelectState<Vec<SharedString>>>,
-  pub listing: ListingForm,
-  /// The listing is being read from the store.
-  pub store_loading: bool,
+  /// The listing fields of each platform; both show side by side.
+  pub listings: Listings,
+  /// A listing is being read from its store (iOS, Android).
+  pub store_loading: [bool; 2],
   pub show_settings: bool,
   pub settings_page: SettingsPage,
   pub login: LoginForm,
@@ -188,15 +214,10 @@ impl Workspace {
       busy: false,
       error: None,
     };
-    let listing = ListingForm {
-      name: cx.new(|cx| InputState::new(window, cx)),
-      short_description: cx.new(|cx| InputState::new(window, cx)),
-      description: cx.new(|cx| TextareaState::new(window, cx).rows(12)),
-      app_id: cx.new(|cx| InputState::new(window, cx)),
-    };
-    let listing_subscriptions =
-      [&listing.name, &listing.short_description].into_iter().map(|field| cx.observe(field, |_, _, cx| cx.notify())).collect::<Vec<_>>();
-    let description_subscription = cx.observe(&listing.description, |_, _, cx| cx.notify());
+    let (ios_listing, mut listing_subscriptions) = new_listing_form(window, cx);
+    let (android_listing, android_subscriptions) = new_listing_form(window, cx);
+    listing_subscriptions.extend(android_subscriptions);
+    let listings = Listings { ios: ios_listing, android: android_listing };
     let language_names: Vec<SharedString> = Language::ALL.iter().map(|language| SharedString::new_static(language.native_name())).collect();
     let selected_language = Language::ALL.iter().position(|language| *language == settings.language).map(IndexPath::new);
     let language_select = cx.new(|cx| SelectState::new(language_names, selected_language, window, cx));
@@ -204,21 +225,6 @@ impl Workspace {
       let SelectEvent::Confirm(Some(name)) = event else { return };
       if let Some(language) = Language::ALL.iter().find(|language| language.native_name() == name.as_ref()) {
         this.set_language(*language, window, cx);
-      }
-    });
-    let platform_select = cx.new(|cx| {
-      SelectState::new(
-        vec![SharedString::new_static(Platform::Ios.label()), SharedString::new_static(Platform::Android.label())],
-        Some(IndexPath::new(0)),
-        window,
-        cx,
-      )
-    });
-    let platform_subscription = cx.subscribe_in(&platform_select, window, |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
-      let SelectEvent::Confirm(Some(label)) = event else { return };
-      let platform = if label.as_ref() == Platform::Android.label() { Platform::Android } else { Platform::Ios };
-      if this.platform != platform || this.editing_category {
-        this.set_platform(platform, window, cx);
       }
     });
     let model_select = |provider: Provider, chosen: &str, window: &mut Window, cx: &mut Context<Self>| {
@@ -270,13 +276,11 @@ impl Workspace {
       settings_locked,
       secrets,
       selected_category: None,
-      platform: Platform::default(),
       editing_category: false,
       home_filter: HomeFilter::default(),
       category_name: cx.new(|cx| InputState::new(window, cx)),
-      platform_select,
-      listing,
-      store_loading: false,
+      listings,
+      store_loading: [false; 2],
       show_settings: false,
       settings_page: SettingsPage::General,
       login,
@@ -295,9 +299,8 @@ impl Workspace {
             async {}
           }),
         ])
-        .chain([platform_subscription, chat_observer, provider_subscription, openai_subscription, anthropic_subscription, chat_subscription])
+        .chain([chat_observer, provider_subscription, openai_subscription, anthropic_subscription, chat_subscription])
         .chain(listing_subscriptions)
-        .chain(std::iter::once(description_subscription))
         .collect(),
       tasks: Tasks::default(),
     };

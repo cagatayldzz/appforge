@@ -5,24 +5,24 @@ use appforge_appstore::{PlayClient, StoreText};
 
 impl Workspace {
   /// Reads the listing of the app named in the "bundle id / package name" field from its store and fills the fields.
-  pub fn load_from_store(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+  pub fn load_from_store(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     let l = self.settings.language;
-    let app_id = read_input(&self.listing.app_id, cx);
+    let app_id = read_input(&self.listings.of(platform).app_id, cx);
     if app_id.is_empty() {
       Self::error(window, cx, tr(l, "enterTheAppId"));
       return;
     }
-    if self.store_loading {
+    if self.store_loading[platform.index()] {
       return;
     }
-    let (platform, category_id) = (self.platform, self.selected_category.clone());
+    let category_id = self.selected_category.clone();
     let apple = self.settings.apple.clone();
     if platform == Platform::Ios && apple.is_none() || platform == Platform::Android && self.settings.google.is_none() {
       Self::error(window, cx, tr(l, if platform == Platform::Ios { "connectIosFirst" } else { "connectAndroidFirst" }));
       return;
     }
     let secrets = self.secrets.clone();
-    self.store_loading = true;
+    self.store_loading[platform.index()] = true;
     let requested = app_id.clone();
     self.tasks.store = Some(cx.spawn_in(window, async move |this, cx| {
       let result = cx
@@ -46,9 +46,9 @@ impl Workspace {
         .await;
       this
         .update_in(cx, |this, window, cx| {
-          this.store_loading = false;
+          this.store_loading[platform.index()] = false;
           match result {
-            Ok(text) if this.selected_category == category_id && this.platform == platform => this.apply_store_text(&requested, text, window, cx),
+            Ok(text) if this.selected_category == category_id => this.apply_store_text(platform, &requested, text, window, cx),
             Ok(_) => {}
             Err(error) => Self::error(window, cx, error),
           }
@@ -59,11 +59,11 @@ impl Workspace {
     cx.notify();
   }
 
-  fn apply_store_text(&mut self, app_id: &str, text: StoreText, window: &mut Window, cx: &mut Context<Self>) {
+  fn apply_store_text(&mut self, platform: Platform, app_id: &str, text: StoreText, window: &mut Window, cx: &mut Context<Self>) {
     let l = self.settings.language;
     let app_id = app_id.to_owned();
     let locale = text.locale.clone();
-    self.update_listing(window, cx, |listing| {
+    self.update_listing(platform, window, cx, |listing| {
       listing.app_id = app_id;
       listing.name = text.name;
       listing.short_description = text.short_description;

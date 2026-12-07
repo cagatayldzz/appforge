@@ -13,9 +13,8 @@ use gpui_kit::{
     h_flex,
     menu::{ContextMenuExt as _, PopupMenu},
     scroll::ScrollableElement as _,
-    select::Select,
     tab::{Tab, TabBar},
-    v_flex, ActiveTheme as _, FocusableExt as _, Icon, IconName, Selectable as _, Sizable as _,
+    v_flex, Icon, IconName, Selectable as _, Sizable as _,
   },
   prelude::FluentBuilder as _,
   *,
@@ -184,7 +183,7 @@ impl Workspace {
     }
   }
 
-  /// The sidebar of a category, kept compact: its name with an edit button, and a menu to choose the platform.
+  /// The sidebar of a category: its name with an edit button, the page menu and where each store's listing is loaded from.
   pub(crate) fn category_sidebar_content(&mut self, cx: &mut Context<Self>) -> (AnyElement, Vec<AnyElement>) {
     let l = self.settings.language;
     if self.needs_setup() {
@@ -220,25 +219,16 @@ impl Workspace {
           .on_click(cx.listener(|this, _, window, cx| this.edit_category(window, cx))),
       )
       .into_any_element();
-    // The menu draws its own border in the "focused" colour while it has focus, so it is drawn here instead and stays calm.
-    let select = div()
-      .mb_2()
-      .rounded_md()
-      .border_1()
-      .border_color(c.border)
-      .bg(cx.theme().background)
-      .child(Select::new(&self.platform_select).small().appearance(false).focus_ring(false))
-      .into_any_element();
     let store_details = list_row("category-page-store-details", !self.editing_category, cx)
       .py_2()
       .gap_2()
       .child(Icon::new(IconName::Globe).size_4())
       .child(tr(l, "storeDetails"))
-      .on_click(cx.listener(|this, _, window, cx| {
-        let platform = this.platform;
-        this.set_platform(platform, window, cx)
+      .on_click(cx.listener(|this, _, _, cx| {
+        this.editing_category = false;
+        cx.notify();
       }))
       .into_any_element();
-    (header, vec![select, store_details])
+    (header, vec![store_details, self.store_sources(cx)])
   }
 }

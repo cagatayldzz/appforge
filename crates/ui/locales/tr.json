@@ -138,5 +138,6 @@
   "enterTheAppId": "Önce bundle ID veya paket adını gir.",
   "connectIosFirst": "Önce Ayarlar'dan App Store Connect'e bağlan.",
   "connectAndroidFirst": "Önce Ayarlar'dan Google Play'e bağlan.",
-  "listingLoaded": "Mağaza bilgileri yüklendi ({})."
+  "listingLoaded": "Mağaza bilgileri yüklendi ({}).",
+  "listingSavedFor": "{} bilgileri kaydedildi."
 }

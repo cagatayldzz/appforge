@@ -27,7 +27,7 @@ impl Platform {
     }
   }
 
-  fn index(self) -> usize {
+  pub(crate) fn index(self) -> usize {
     match self {
       Platform::Ios => 0,
       Platform::Android => 1,
@@ -42,41 +42,32 @@ impl Workspace {
     self.settings.categories.iter().find(|category| &category.id == id)
   }
 
-  /// The listing of the open category on the platform that shows.
-  pub(crate) fn current_listing(&self) -> Option<&StoreListing> {
+  /// The listing of the open category on `platform`.
+  pub(crate) fn listing_of(&self, platform: Platform) -> Option<&StoreListing> {
     let category = self.category()?;
-    Some(match self.platform {
+    Some(match platform {
       Platform::Ios => &category.ios,
       Platform::Android => &category.android,
     })
   }
 
-  /// Makes the platform menu show the platform that is open.
-  fn sync_platform_select(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let index = self.platform.index();
-    self.platform_select.update(cx, |select, cx| {
-      if select.selected_index(cx).map(|selected| selected.row) != Some(index) {
-        select.set_selected_index(Some(IndexPath::new(index)), window, cx);
-      }
-    });
-  }
-
-  /// Puts the saved listing of the open category and platform into the fields.
+  /// Puts the saved listings of the open category into the fields of both platforms.
   pub(crate) fn fill_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(listing) = self.current_listing().cloned() else { return };
-    set_input(&self.listing.name, &listing.name, window, cx);
-    set_input(&self.listing.short_description, &listing.short_description, window, cx);
-    set_area(&self.listing.description, &listing.description, window, cx);
-    set_input(&self.listing.app_id, &listing.app_id, window, cx);
+    for platform in [Platform::Ios, Platform::Android] {
+      let Some(listing) = self.listing_of(platform).cloned() else { return };
+      let form = self.listings.of(platform);
+      set_input(&form.name, &listing.name, window, cx);
+      set_input(&form.short_description, &listing.short_description, window, cx);
+      set_area(&form.description, &listing.description, window, cx);
+      set_input(&form.app_id, &listing.app_id, window, cx);
+    }
   }
 
-  /// Opens a category on its iOS side.
+  /// Opens a category.
   pub(crate) fn select_category(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
     self.show_settings = false;
     self.editing_category = false;
-    self.platform = Platform::Ios;
     self.selected_category = Some(id);
-    self.sync_platform_select(window, cx);
     self.fill_listing(window, cx);
     cx.notify();
   }
@@ -88,14 +79,6 @@ impl Workspace {
     self.editing_category = false;
     cx.notify();
   }
-  pub(crate) fn set_platform(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
-    self.platform = platform;
-    self.editing_category = false;
-    self.sync_platform_select(window, cx);
-    self.fill_listing(window, cx);
-    cx.notify();
-  }
-
   /// Adds a category and opens it. An empty name is refused with a notification.
   pub(crate) fn create_category(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
     let name = name.trim();
@@ -132,25 +115,22 @@ impl Workspace {
     cx.notify();
   }
 
-  /// Keeps what is typed in the listing fields with the open category and platform.
-  pub(crate) fn save_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let (name, short_description, description, app_id) = (
-      read_input(&self.listing.name, cx),
-      read_input(&self.listing.short_description, cx),
-      read_area(&self.listing.description, cx),
-      read_input(&self.listing.app_id, cx),
-    );
-    self.update_listing(window, cx, |listing| {
+  /// Keeps what is typed in the listing fields of `platform` with the open category.
+  pub(crate) fn save_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    let form = self.listings.of(platform);
+    let (name, short_description, description, app_id) =
+      (read_input(&form.name, cx), read_input(&form.short_description, cx), read_area(&form.description, cx), read_input(&form.app_id, cx));
+    self.update_listing(platform, window, cx, |listing| {
       listing.name = name;
       listing.short_description = short_description;
       listing.description = description;
       listing.app_id = app_id;
     });
-    Self::success(window, cx, tr(self.settings.language, "listingSaved"));
+    Self::success(window, cx, trf(self.settings.language, "listingSavedFor", &[platform.label()]));
   }
 
-  pub(super) fn update_listing(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {
-    let (Some(id), platform) = (self.selected_category.clone(), self.platform) else { return };
+  pub(super) fn update_listing(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {
+    let Some(id) = self.selected_category.clone() else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
       change(match platform {
         Platform::Ios => &mut category.ios,
@@ -162,7 +142,7 @@ impl Workspace {
   }
 
   /// Asks for the header image file of the open category and platform.
-  pub(crate) fn choose_header_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+  pub(crate) fn choose_header_image(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     let receiver = cx.prompt_for_paths(PathPromptOptions {
       files: true,
       directories: false,
@@ -172,14 +152,14 @@ impl Workspace {
     self.tasks.header_file = Some(cx.spawn_in(window, async move |this, cx| {
       if let Ok(Ok(Some(paths))) = receiver.await {
         if let Some(path) = paths.into_iter().next() {
-          this.update_in(cx, |this, window, cx| this.update_listing(window, cx, |listing| listing.header_image = Some(path))).ok();
+          this.update_in(cx, |this, window, cx| this.update_listing(platform, window, cx, |listing| listing.header_image = Some(path))).ok();
         }
       }
     }));
   }
 
-  pub(crate) fn clear_header_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    self.update_listing(window, cx, |listing| listing.header_image = None);
+  pub(crate) fn clear_header_image(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    self.update_listing(platform, window, cx, |listing| listing.header_image = None);
   }
 
   /// Asks for the project folder of one platform of the open category.

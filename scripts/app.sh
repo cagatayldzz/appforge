@@ -85,7 +85,9 @@ run_update() (
   cargo upgrade --compatible allow --incompatible allow --pinned ignore --exclude gpui-kit-assets --exclude keyring
   kit_version="$(sed -n 's/^gpui-kit = { version = "\([^"]*\)".*/\1/p' Cargo.toml)"
   [[ -n "$kit_version" ]] || fail "Could not read the gpui-kit version from Cargo.toml."
-  sed -i '' "s/^gpui-kit-assets = .*/gpui-kit-assets = \"$kit_version\"/" Cargo.toml
+  # -i.bak works with both BSD (macOS) and GNU (Linux CI) sed.
+  sed -i.bak "s/^gpui-kit-assets = .*/gpui-kit-assets = \"$kit_version\"/" Cargo.toml
+  rm -f Cargo.toml.bak
   cargo update
   run_check
   restore=false

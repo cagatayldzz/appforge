@@ -112,17 +112,20 @@ impl Workspace {
   /// What the model is told about the open category.
   fn chat_system_prompt(&self) -> String {
     let Some(category) = self.category() else { return SYSTEM_PROMPT.to_owned() };
-    let listing = match self.platform {
-      Platform::Ios => &category.ios,
-      Platform::Android => &category.android,
+    let describe = |platform: Platform, listing: &appforge_storage::StoreListing| {
+      format!(
+        "{}: name \"{}\"; short description \"{}\"; full description \"{}\".",
+        platform.label(),
+        listing.name,
+        listing.short_description,
+        listing.description
+      )
     };
     format!(
-      "{SYSTEM_PROMPT}\n\nThe user has the product \"{}\" open, on {}. Its listing now: name \"{}\"; short description \"{}\"; full description \"{}\".",
+      "{SYSTEM_PROMPT}\n\nThe user has the product \"{}\" open. Its listings now. {} {}",
       category.name,
-      self.platform.label(),
-      listing.name,
-      listing.short_description,
-      listing.description
+      describe(Platform::Ios, &category.ios),
+      describe(Platform::Android, &category.android)
     )
   }
 
