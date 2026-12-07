@@ -1,7 +1,7 @@
 //! The store listing screen: the listings of iOS and Android side by side, and the sidebar blocks that load them from the stores.
 
 use crate::{
-  i18n::tr,
+  i18n::{tr, trf},
   theme::{colors, FONT_SIZE_SM},
   widgets::{area_field, card, centered_with_width, required, text_field},
   workspace::{Platform, Workspace},
@@ -58,6 +58,10 @@ impl Workspace {
     let l = self.settings.language;
     let c = colors(cx);
     let label = platform.label();
+    let store_name = match platform {
+      Platform::Ios => "App Store",
+      Platform::Android => "Google Play",
+    };
     let header_image = self.listing_of(platform).and_then(|listing| listing.header_image.clone());
     let image_hint = match platform {
       Platform::Ios => tr(l, "headerImageHintIos"),
@@ -112,12 +116,22 @@ impl Workspace {
       .child(area_field(required(tr(l, "fullDescription")), &form.description, Some(DESCRIPTION_LIMIT), cx))
       .child(image)
       .child(
-        h_flex().child(
-          Button::new(SharedString::from(format!("save-listing-{label}")))
-            .label(tr(l, "save"))
-            .primary()
-            .on_click(cx.listener(move |this, _, window, cx| this.save_listing(platform, window, cx))),
-        ),
+        h_flex()
+          .gap_2()
+          .child(
+            Button::new(SharedString::from(format!("save-listing-{label}")))
+              .label(tr(l, "save"))
+              .primary()
+              .on_click(cx.listener(move |this, _, window, cx| this.save_listing(platform, window, cx))),
+          )
+          .child(
+            Button::new(SharedString::from(format!("update-store-{label}")))
+              .icon(Icon::new(IconName::ArrowUp))
+              .label(trf(l, "updateStoreOf", &[store_name]))
+              .outline()
+              .loading(self.store_loading[platform.index()])
+              .on_click(cx.listener(move |this, _, window, cx| this.confirm_update_store(platform, window, cx))),
+          ),
       )
   }
 

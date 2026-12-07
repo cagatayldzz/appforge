@@ -154,5 +154,12 @@
   "syncedAndPushed": "Synced. Your changes are in the repository.",
   "syncedNothingNew": "Already up to date.",
   "syncedWithConflicts": "Synced, but {} categories were changed on both sides. Your local version was kept; the other one is in the Git history.",
-  "syncFailed": "Sync failed. {}"
+  "syncFailed": "Sync failed. {}",
+  "updateStoreOf": "Update {}",
+  "updateStore": "Update store",
+  "updateStoreTitle": "Update the listing in {}?",
+  "updateStoreEffectIos": "The name, subtitle and description are sent to App Store Connect and saved to the version that is in preparation. Customers see them when you submit that version for review.",
+  "updateStoreEffectAndroid": "The name, short description and full description are sent to Google Play and published right away. Your service account needs permission to edit the store listing.",
+  "storeUpdated": "The {} listing was updated in the store.",
+  "storeUpdateFailed": "The store was not updated. {}"
 }

@@ -2,6 +2,10 @@
 
 use super::*;
 use appforge_appstore::{PlayClient, StoreText};
+use gpui_kit::component::{
+  button::{Button, ButtonVariants as _},
+  h_flex,
+};
 
 impl Workspace {
   /// Reads the listing of the app named in the "bundle id / package name" field from its store and fills the fields.
@@ -71,5 +75,85 @@ impl Workspace {
     });
     self.fill_listing(window, cx);
     Self::success(window, cx, trf(l, "listingLoaded", &[&locale]));
+  }
+
+  /// Asks before the listing of `platform` is sent to its store: that changes what customers see.
+  pub fn confirm_update_store(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    let l = self.settings.language;
+    if read_input(&self.listings.of(platform).app_id, cx).is_empty() {
+      Self::error(window, cx, tr(l, "enterTheAppId"));
+      return;
+    }
+    let workspace = cx.entity();
+    let (store, effect) = match platform {
+      Platform::Ios => ("App Store Connect", tr(l, "updateStoreEffectIos")),
+      Platform::Android => ("Google Play", tr(l, "updateStoreEffectAndroid")),
+    };
+    window.open_dialog(cx, move |dialog, _, _| {
+      let workspace = workspace.clone();
+      let footer = h_flex()
+        .justify_end()
+        .gap_2()
+        .w_full()
+        .child(Button::new("update-store-cancel").label(tr(l, "cancel")).outline().on_click(|_, window, cx| window.close_dialog(cx)))
+        .child(Button::new("update-store-confirm").label(tr(l, "updateStore")).primary().on_click(move |_, window, cx| {
+          window.close_dialog(cx);
+          workspace.update(cx, |this, cx| this.update_store(platform, window, cx));
+        }));
+      dialog.title(trf(l, "updateStoreTitle", &[store])).child(effect.clone()).footer(footer)
+    });
+  }
+
+  /// Sends the listing of `platform` to its store, on a background task.
+  fn update_store(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    let l = self.settings.language;
+    if self.store_loading[platform.index()] {
+      return;
+    }
+    self.commit_listing_fields(platform, window, cx);
+    let Some(listing) = self.listing_of(platform).cloned() else { return };
+    let text =
+      StoreText { locale: String::new(), name: listing.name, short_description: listing.short_description, description: listing.description };
+    let app_id = listing.app_id;
+    let apple = self.settings.apple.clone();
+    if platform == Platform::Ios && apple.is_none() || platform == Platform::Android && self.settings.google.is_none() {
+      Self::error(window, cx, tr(l, if platform == Platform::Ios { "connectIosFirst" } else { "connectAndroidFirst" }));
+      return;
+    }
+    let secrets = self.secrets.clone();
+    self.store_loading[platform.index()] = true;
+    self.tasks.store = Some(cx.spawn_in(window, async move |this, cx| {
+      let result = cx
+        .background_spawn(async move {
+          let missing = |name: &str| format!("The {name} key is missing from the Keychain. Connect again in Settings.");
+          match platform {
+            Platform::Ios => {
+              let account = apple.ok_or_else(|| missing("App Store Connect"))?;
+              let private_key =
+                secrets.get(SecretKey::ApplePrivateKey).map_err(|error| error.to_string())?.ok_or_else(|| missing("App Store Connect"))?;
+              Client::new(Credentials { issuer_id: account.issuer_id, key_id: account.key_id, private_key })
+                .update_listing_by_bundle_id(&app_id, &text)
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+            }
+            Platform::Android => {
+              let json = secrets.get(SecretKey::GoogleServiceAccount).map_err(|error| error.to_string())?.ok_or_else(|| missing("Google Play"))?;
+              PlayClient::default().update_listing(&json, &app_id, &text).map(|_| ()).map_err(|error| error.to_string())
+            }
+          }
+        })
+        .await;
+      this
+        .update_in(cx, |this, window, cx| {
+          this.store_loading[platform.index()] = false;
+          match result {
+            Ok(()) => Self::success(window, cx, trf(l, "storeUpdated", &[platform.label()])),
+            Err(error) => Self::error(window, cx, trf(l, "storeUpdateFailed", &[&error])),
+          }
+          cx.notify();
+        })
+        .ok();
+    }));
+    cx.notify();
   }
 }

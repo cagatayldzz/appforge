@@ -154,5 +154,12 @@
   "syncedAndPushed": "Senkronlandı. Değişikliklerin depoda.",
   "syncedNothingNew": "Zaten güncel.",
   "syncedWithConflicts": "Senkronlandı, ancak {} kategori iki tarafta da değişmişti. Yerel sürümün korundu; diğeri Git geçmişinde.",
-  "syncFailed": "Senkron başarısız. {}"
+  "syncFailed": "Senkron başarısız. {}",
+  "updateStoreOf": "{} güncelle",
+  "updateStore": "Mağazayı güncelle",
+  "updateStoreTitle": "{} bilgileri güncellensin mi?",
+  "updateStoreEffectIos": "Ad, alt başlık ve açıklama App Store Connect'e gönderilir ve hazırlanan sürüme kaydedilir. Müşteriler, bu sürümü incelemeye gönderdiğinde görür.",
+  "updateStoreEffectAndroid": "Ad, kısa açıklama ve tam açıklama Google Play'e gönderilir ve hemen yayınlanır. Servis hesabının mağaza girişini düzenleme izni olmalı.",
+  "storeUpdated": "{} bilgileri mağazada güncellendi.",
+  "storeUpdateFailed": "Mağaza güncellenmedi. {}"
 }
