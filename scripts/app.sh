@@ -80,7 +80,12 @@ run_update() (
     cp -p "$file" "$backup/$file"
   done
   restore=true
-  cargo upgrade --compatible allow --incompatible allow --pinned ignore
+  # gpui-kit-assets must match gpui-kit (both link the same native library), so it follows gpui-kit.
+  # keyring 4 replaced the apple-native feature with a store API, so it stays on 3 until storage is migrated.
+  cargo upgrade --compatible allow --incompatible allow --pinned ignore --exclude gpui-kit-assets --exclude keyring
+  kit_version="$(sed -n 's/^gpui-kit = { version = "\([^"]*\)".*/\1/p' Cargo.toml)"
+  [[ -n "$kit_version" ]] || fail "Could not read the gpui-kit version from Cargo.toml."
+  sed -i '' "s/^gpui-kit-assets = .*/gpui-kit-assets = \"$kit_version\"/" Cargo.toml
   cargo update
   run_check
   restore=false

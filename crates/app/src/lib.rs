@@ -29,5 +29,5 @@ fn open_window(cx: &mut App) {
     titlebar: Some(TitleBar::title_bar_options()),
     ..TitleBar::window_options()
   };
-  gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| Workspace::new(window, cx))).expect("Failed to open the AppForge window");
+  gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| Workspace::new(window, cx))).detach_and_log_err(cx);
 }

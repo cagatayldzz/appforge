@@ -142,12 +142,12 @@ impl Guidelines {
 }
 
 fn tag(node: &Handle, expected: &str) -> bool {
-  matches!(&node.data, NodeData::Element { name, .. } if name.local.as_ref() == expected)
+  matches!(&node.data, NodeData::Element { name, .. } if &*name.local == expected)
 }
 
 fn id(node: &Handle) -> Option<String> {
   let NodeData::Element { attrs, .. } = &node.data else { return None };
-  attrs.borrow().iter().find(|attr| attr.name.local.as_ref() == "id").map(|attr| attr.value.to_string())
+  attrs.borrow().iter().find(|attr| &*attr.name.local == "id").map(|attr| attr.value.to_string())
 }
 
 fn label(node: &Handle, skip_rules: bool) -> String {
