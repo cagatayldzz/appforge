@@ -6,7 +6,11 @@ use appforge_ai::Message;
 /// The panel is told which screen and product the user has open (`screen_context`).
 pub(super) const SYSTEM_PROMPT: &str = "You are the assistant inside AppForge, a desktop tool that prepares App Store and Google Play listings. \
 Answer briefly and concretely. Respect the store limits: the app name is 30 characters, the App Store subtitle is 30, \
-the Google Play short description is 80 and the full description is 4,000.";
+the Google Play short description is 80 and the full description is 4,000.\n\
+When the user asks you to set or change the app name, the short description or the full description, or agrees to a text you proposed, \
+put the final text in a tag: <appforge-edit platform=\"ios|android|both\" field=\"name|short|description\">final text</appforge-edit>. \
+Use one tag per field and store group, only for a final text the user wants (never for ideas or options), keep the text outside the tag short, \
+and respect the limits. The user presses Apply to put the text into the form.";
 
 impl Workspace {
   pub(super) fn set_model(&mut self, provider: Provider, model: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -115,14 +119,14 @@ impl Workspace {
     }
     set_area(&self.chat.input, "", window, cx);
     self.chat.record.push(true, &text);
-    self.chat.messages.push(ChatMessage { from_user: true, text: text.into() });
+    self.chat.messages.push(ChatMessage::new(true, &text));
     self.save_chat(window, cx);
     self.chat.busy = true;
     self.chat.scroll.scroll_to_bottom();
     let model = self.settings.ai.model(provider).to_owned();
     let system = format!("{SYSTEM_PROMPT}\n\n{}", self.screen_context(cx));
     let history: Vec<Message> =
-      self.chat.messages.iter().map(|message| Message { from_user: message.from_user, text: message.text.to_string() }).collect();
+      self.chat.messages.iter().map(|message| Message { from_user: message.from_user, text: message.raw.clone() }).collect();
     let secrets = self.secrets.clone();
     self.tasks.chat = Some(cx.spawn_in(window, async move |this, cx| {
       let result = cx
@@ -137,7 +141,7 @@ impl Workspace {
           match result {
             Ok(answer) => {
               this.chat.record.push(false, &answer);
-              this.chat.messages.push(ChatMessage { from_user: false, text: answer.into() });
+              this.chat.messages.push(ChatMessage::new(false, &answer));
               this.save_chat(window, cx);
             }
             Err(error) => Self::error(window, cx, error),

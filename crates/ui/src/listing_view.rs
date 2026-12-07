@@ -12,7 +12,7 @@ use gpui_kit::{
     input::{Input, Textarea},
     scroll::ScrollableElement as _,
     tab::{Tab, TabBar},
-    v_flex, Icon, IconName, Sizable as _,
+    v_flex, Disableable as _, Icon, IconName, Sizable as _,
   },
   *,
 };
@@ -276,7 +276,8 @@ impl Workspace {
           .label(tr(l, "save"))
           .primary()
           .w_full()
-          .on_click(cx.listener(|this, _, window, cx| this.save_listing(window, cx))),
+          .disabled(!self.has_unsaved_changes(cx))
+          .on_click(cx.listener(|this, _, window, cx| this.confirm_save_listing(window, cx))),
       )
       .children([(Platform::Ios, "App Store"), (Platform::Android, "Google Play")].map(|(platform, store)| {
         Button::new(SharedString::from(format!("update-store-{}", platform.label())))

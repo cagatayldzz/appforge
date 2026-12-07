@@ -176,5 +176,12 @@
   "themeText": "System follows the appearance of macOS.",
   "themeSystem": "System",
   "themeLight": "Light",
-  "themeDark": "Dark"
+  "themeDark": "Dark",
+  "chatApply": "Apply",
+  "chatApplied": "Applied",
+  "chatApplyNeedsForm": "Open the store details of a product to apply this.",
+  "chatEditApplied": "Put into the form. Review it and press Save.",
+  "saveChangesTitle": "Save these changes?",
+  "saveChangesText": "Saving keeps them on this computer. Use Update App Store or Update Google Play to send them to a store.",
+  "emptyValue": "(empty)"
 }

@@ -37,7 +37,7 @@ impl Workspace {
   /// Opens a saved conversation to read and continue it.
   pub fn open_chat(&mut self, id: &str, cx: &mut Context<Self>) {
     let Some(record) = self.chat.history.iter().find(|record| record.id == id).cloned() else { return };
-    self.chat.messages = record.messages.iter().map(|entry| ChatMessage { from_user: entry.from_user, text: entry.text.clone().into() }).collect();
+    self.chat.messages = record.messages.iter().map(|entry| ChatMessage::new(entry.from_user, &entry.text)).collect();
     self.chat.record = record;
     self.chat.busy = false;
     self.chat.history_open = false;
@@ -56,6 +56,33 @@ impl Workspace {
       self.new_chat(window, cx);
       self.chat.history_open = true;
     }
+    cx.notify();
+  }
+
+  /// Puts a value the assistant proposed into the listing fields. It stays unsaved until the user presses Save.
+  pub fn apply_chat_edit(&mut self, message: usize, edit: usize, window: &mut Window, cx: &mut Context<Self>) {
+    use crate::chat_edits::EditField;
+    let l = self.settings.language;
+    if self.category().is_none() || self.show_settings || self.editing_category || self.needs_setup() {
+      Self::error(window, cx, tr(l, "chatApplyNeedsForm"));
+      return;
+    }
+    let Some(proposal) = self.chat.messages.get(message).and_then(|message| message.edits.get(edit)).cloned() else { return };
+    for (platform, wanted) in [(Platform::Ios, proposal.ios), (Platform::Android, proposal.android)] {
+      if !wanted {
+        continue;
+      }
+      let form = self.listings.of(platform);
+      match proposal.field {
+        EditField::Name => set_input(&form.name, &proposal.value, window, cx),
+        EditField::Short => set_input(&form.short_description, &proposal.value, window, cx),
+        EditField::Description => set_area(&form.description, &proposal.value, window, cx),
+      }
+    }
+    if let Some(edit) = self.chat.messages.get_mut(message).and_then(|message| message.edits.get_mut(edit)) {
+      edit.applied = true;
+    }
+    Self::success(window, cx, tr(l, "chatEditApplied"));
     cx.notify();
   }
 

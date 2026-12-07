@@ -6,6 +6,7 @@ mod categories;
 mod chat_context;
 mod chats;
 mod google;
+mod save_changes;
 mod session;
 mod settings;
 mod store_sync;
@@ -107,7 +108,22 @@ pub struct AiForm {
 /// One message of the chat panel.
 pub struct ChatMessage {
   pub from_user: bool,
+  /// What the panel shows: the text without the edit tags.
   pub text: SharedString,
+  /// What was sent or received, tags included; it is what the history keeps and the model sees again.
+  pub raw: String,
+  /// The values the assistant proposes for the listing; each has an Apply button.
+  pub edits: Vec<crate::chat_edits::ChatEdit>,
+}
+
+impl ChatMessage {
+  pub fn new(from_user: bool, raw: &str) -> Self {
+    if from_user {
+      return Self { from_user, text: raw.to_owned().into(), raw: raw.to_owned(), edits: Vec::new() };
+    }
+    let (text, edits) = crate::chat_edits::parse_answer(raw);
+    Self { from_user, text: text.into(), raw: raw.to_owned(), edits }
+  }
 }
 
 /// The chat panel on the right of the window.

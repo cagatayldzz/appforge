@@ -95,10 +95,49 @@ impl Workspace {
     } else if self.chat.messages.is_empty() {
       div().flex_1().p_4().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "askAnything")).into_any_element()
     } else {
-      let bubbles = self.chat.messages.iter().map(|message| {
+      let bubbles = self.chat.messages.iter().enumerate().map(|(index, message)| {
         let bubble = div().max_w_full().px_3().py_2().rounded_lg().text_size(FONT_SIZE).child(message.text.clone());
         let bubble = if message.from_user { bubble.bg(theme.primary).text_color(theme.primary_foreground) } else { bubble.bg(c.hover) };
-        h_flex().w_full().when(message.from_user, |row| row.justify_end()).child(bubble)
+        let row = h_flex().w_full().when(message.from_user, |row| row.justify_end()).child(bubble);
+        let edits = message.edits.iter().enumerate().map(|(position, edit)| {
+          use crate::chat_edits::EditField;
+          let field = tr(
+            l,
+            match edit.field {
+              EditField::Name => "appName",
+              EditField::Short => "shortDescription",
+              EditField::Description => "fullDescription",
+            },
+          );
+          let stores = match (edit.ios, edit.android) {
+            (true, true) => "iOS, Android",
+            (true, false) => "iOS",
+            _ => "Android",
+          };
+          let value: String = edit.value.chars().take(240).collect();
+          v_flex()
+            .w_full()
+            .gap_1p5()
+            .p_2()
+            .rounded_lg()
+            .border_1()
+            .border_color(c.border)
+            .bg(theme.background)
+            .child(div().text_size(FONT_SIZE_SM).font_weight(FontWeight::MEDIUM).text_color(c.text_secondary).child(format!("{stores} · {field}")))
+            .child(div().text_size(FONT_SIZE).child(if edit.value.chars().count() > 240 { format!("{value}…") } else { value }))
+            .child(
+              h_flex().child(
+                Button::new(SharedString::from(format!("apply-edit-{index}-{position}")))
+                  .icon(Icon::new(IconName::Check))
+                  .label(tr(l, if edit.applied { "chatApplied" } else { "chatApply" }))
+                  .outline()
+                  .small()
+                  .disabled(edit.applied)
+                  .on_click(cx.listener(move |this, _, window, cx| this.apply_chat_edit(index, position, window, cx))),
+              ),
+            )
+        });
+        v_flex().w_full().gap_2().child(row).children(edits)
       });
       v_flex()
         .id("chat-messages")

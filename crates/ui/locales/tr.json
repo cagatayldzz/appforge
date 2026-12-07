@@ -176,5 +176,12 @@
   "themeText": "Sistem, macOS görünümünü izler.",
   "themeSystem": "Sistem",
   "themeLight": "Açık",
-  "themeDark": "Koyu"
+  "themeDark": "Koyu",
+  "chatApply": "Uygula",
+  "chatApplied": "Uygulandı",
+  "chatApplyNeedsForm": "Bunu uygulamak için bir ürünün mağaza bilgilerini aç.",
+  "chatEditApplied": "Forma yazıldı. Gözden geçirip Kaydet'e bas.",
+  "saveChangesTitle": "Bu değişiklikler kaydedilsin mi?",
+  "saveChangesText": "Kaydetmek bunları bu bilgisayarda tutar. Mağazaya göndermek için App Store veya Google Play güncelle düğmesini kullan.",
+  "emptyValue": "(boş)"
 }

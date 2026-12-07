@@ -4,6 +4,7 @@
 mod about;
 mod ai_settings;
 pub(crate) mod category_view;
+pub mod chat_edits;
 mod chat_view;
 mod connections_view;
 mod forms;
