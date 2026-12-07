@@ -98,7 +98,6 @@
   "missingRequirements": "Missing requirements",
   "ready": "Ready",
   "or": "or",
-  "openAppStoreConnect": "Open App Store Connect",
   "noReleaseNotesCould": "No release notes could be written: the project folder has no Git commits to go on. Write them by hand, or commit your changes and try again.",
   "couldNotSaveThe": "Could not save the AI usage: {}",
   "nothingWasCountedYet": "Nothing was counted yet.",
@@ -607,9 +606,8 @@
   "appNotFoundText": "This App Store Connect account does not list the app chosen for this category. Edit the category to choose another one.",
   "androidApp": "Android app",
   "androidPackage": "Android package name",
-  "androidPackageHint": "For example com.example.app, as in Google Play.",
-  "androidNoPackage": "Google Play is connected. Edit the category to enter the package name of the Android app.",
-  "androidComingSoon": "Google Play is connected. The detail pages for {} are not available yet.",
+  "androidNoPackage": "Enter the package name of the Android app in Edit category.",
+  "androidComingSoon": "{} · detail pages are not available yet.",
   "iosNotConnected": "App Store Connect is not connected",
   "iosNotConnectedText": "Add your App Store Connect key in Settings to see your iOS apps.",
   "androidNotConnected": "Google Play is not connected",
@@ -624,8 +622,11 @@
   "connectedAs": "Connected as {}.",
   "chooseServiceAccountFile": "Choose service account JSON",
   "serviceAccountHint": "Create a service account in Google Cloud, give it access in Play Console, and add its JSON key here. The key is stored in the macOS Keychain and never leaves this Mac.",
-  "openGoogleCloud": "Open Google Cloud",
   "notJson": "The file is not valid JSON.",
   "notServiceAccount": "This is not a Google service account key. It needs the type, client_email and private_key fields.",
-  "googleKeyNotSaved": "Connected, but the key could not be saved in the Keychain: {}"
+  "googleKeyNotSaved": "Connected, but the key could not be saved in the Keychain: {}",
+  "categories": "Categories",
+  "categoriesCount": "{} categories",
+  "noCategories": "No categories yet",
+  "noCategoriesText": "Create a category to group the iOS and Android apps of one product."
 }

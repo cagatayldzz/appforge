@@ -15,9 +15,6 @@ use gpui_kit::{
   *,
 };
 
-const API_KEYS_URL: &str = "https://appstoreconnect.apple.com/access/integrations/api";
-const SERVICE_ACCOUNTS_URL: &str = "https://console.cloud.google.com/iam-admin/serviceaccounts";
-
 impl Workspace {
   pub(crate) fn connections_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
     v_flex().gap_4().child(self.ios_connection(cx)).child(self.android_connection(cx)).into_any_element()
@@ -58,23 +55,14 @@ impl Workspace {
       .child(div().text_xs().text_color(muted).child(tr(l, "theFileIsNamed")))
       .children(self.login.error.clone().map(|error| Alert::error("login-error", error)))
       .child(
-        h_flex()
-          .gap_2()
-          .child(
-            Button::new("sign-in")
-              .label(tr(l, "connect"))
-              .primary()
-              .loading(self.login.busy)
-              .disabled(self.login.busy || self.settings_locked)
-              .on_click(cx.listener(|this, _, window, cx| this.sign_in(window, cx))),
-          )
-          .child(
-            Button::new("open-api-keys")
-              .icon(Icon::new(IconName::ExternalLink))
-              .label(tr(l, "openAppStoreConnect"))
-              .ghost()
-              .on_click(|_, _, cx| cx.open_url(API_KEYS_URL)),
-          ),
+        h_flex().gap_2().child(
+          Button::new("sign-in")
+            .label(tr(l, "connect"))
+            .primary()
+            .loading(self.login.busy)
+            .disabled(self.login.busy || self.settings_locked)
+            .on_click(cx.listener(|this, _, window, cx| this.sign_in(window, cx))),
+        ),
       );
     card(title, Some(tr(l, "notConnected")), None, body, &c)
   }
@@ -97,22 +85,13 @@ impl Workspace {
       .child(div().text_xs().text_color(muted).child(tr(l, "serviceAccountHint")))
       .children(self.google.error.clone().map(|error| Alert::error("google-error", error)))
       .child(
-        h_flex()
-          .gap_2()
-          .child(
-            Button::new("choose-google-file")
-              .icon(Icon::new(IconName::Plus))
-              .label(tr(l, "chooseServiceAccountFile"))
-              .primary()
-              .on_click(cx.listener(|this, _, window, cx| this.choose_google_file(window, cx))),
-          )
-          .child(
-            Button::new("open-service-accounts")
-              .icon(Icon::new(IconName::ExternalLink))
-              .label(tr(l, "openGoogleCloud"))
-              .ghost()
-              .on_click(|_, _, cx| cx.open_url(SERVICE_ACCOUNTS_URL)),
-          ),
+        h_flex().gap_2().child(
+          Button::new("choose-google-file")
+            .icon(Icon::new(IconName::Plus))
+            .label(tr(l, "chooseServiceAccountFile"))
+            .primary()
+            .on_click(cx.listener(|this, _, window, cx| this.choose_google_file(window, cx))),
+        ),
       );
     card(title, Some(tr(l, "notConnected")), None, body, &c)
   }

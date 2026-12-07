@@ -4,7 +4,7 @@ use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE},
   window_state::TITLE_BAR_HEIGHT,
-  workspace::{Load, Workspace},
+  workspace::Workspace,
 };
 use gpui_kit::{
   component::{
@@ -59,19 +59,12 @@ impl Render for Workspace {
 
 impl Workspace {
   fn render_main(&mut self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-    let l = self.settings.language;
     let content = if self.show_settings {
       self.render_settings(crate::widgets::has_room_for_columns(window), cx).into_any_element()
     } else if self.selected_category.is_some() {
       self.render_category_main(window, cx)
-    } else if self.client.is_none() {
-      self.render_home_prompt(cx)
     } else {
-      match &self.apps {
-        Load::Ready(apps) if apps.is_empty() => self.render_message(tr(l, "noAppsFound"), tr(l, "thisAppStoreConnect"), cx).into_any_element(),
-        Load::Failed(message) => self.render_message(tr(l, "couldNotLoadYour"), message.clone(), cx).into_any_element(),
-        _ => self.render_apps(window, cx).into_any_element(),
-      }
+      self.render_home(window, cx)
     };
     v_flex().id("main").flex_1().min_w_0().min_h_0().overflow_hidden().child(content)
   }

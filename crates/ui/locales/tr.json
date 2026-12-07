@@ -98,7 +98,6 @@
   "missingRequirements": "Eksik zorunlu alanlar",
   "ready": "Hazır",
   "or": "veya",
-  "openAppStoreConnect": "App Store Connect'i aç",
   "noReleaseNotesCould": "Sürüm notu yazılamadı: proje klasöründe dayanılacak Git commit'i yok. Elle yazın ya da değişikliklerinizi commit edip tekrar deneyin.",
   "couldNotSaveThe": "Yapay zekâ kullanımı kaydedilemedi: {}",
   "nothingWasCountedYet": "Henüz bir kullanım sayılmadı.",
@@ -607,9 +606,8 @@
   "appNotFoundText": "Bu App Store Connect hesabında bu kategori için seçilen uygulama yok. Başka birini seçmek için kategoriyi düzenle.",
   "androidApp": "Android uygulaması",
   "androidPackage": "Android paket adı",
-  "androidPackageHint": "Örneğin com.example.app, Google Play'deki gibi.",
-  "androidNoPackage": "Google Play bağlı. Android uygulamasının paket adını girmek için kategoriyi düzenle.",
-  "androidComingSoon": "Google Play bağlı. {} için ayrıntı sayfaları henüz yok.",
+  "androidNoPackage": "Android uygulamasının paket adını kategoriyi düzenleyerek gir.",
+  "androidComingSoon": "{} · ayrıntı sayfaları henüz yok.",
   "iosNotConnected": "App Store Connect bağlı değil",
   "iosNotConnectedText": "iOS uygulamalarını görmek için App Store Connect anahtarını Ayarlar'dan ekle.",
   "androidNotConnected": "Google Play bağlı değil",
@@ -624,8 +622,11 @@
   "connectedAs": "{} olarak bağlı.",
   "chooseServiceAccountFile": "Servis hesabı JSON dosyasını seç",
   "serviceAccountHint": "Google Cloud'da bir servis hesabı oluştur, Play Console'da erişim ver ve JSON anahtarını buraya ekle. Anahtar macOS Anahtar Zinciri'nde saklanır ve bu Mac'ten çıkmaz.",
-  "openGoogleCloud": "Google Cloud'u aç",
   "notJson": "Dosya geçerli bir JSON değil.",
   "notServiceAccount": "Bu bir Google servis hesabı anahtarı değil. type, client_email ve private_key alanları gerekir.",
-  "googleKeyNotSaved": "Bağlandı, ancak anahtar Anahtar Zinciri'ne kaydedilemedi: {}"
+  "googleKeyNotSaved": "Bağlandı, ancak anahtar Anahtar Zinciri'ne kaydedilemedi: {}",
+  "categories": "Kategoriler",
+  "categoriesCount": "{} kategori",
+  "noCategories": "Henüz kategori yok",
+  "noCategoriesText": "Bir ürünün iOS ve Android uygulamalarını gruplamak için kategori oluştur."
 }

@@ -80,17 +80,6 @@ impl Workspace {
     self.select_app(app_id, window, cx);
   }
 
-  /// A card of the home page: the category of that app, or a new one named after it.
-  pub(crate) fn open_app_category(&mut self, app_id: String, window: &mut Window, cx: &mut Context<Self>) {
-    if let Some(category) = self.settings.categories.iter().find(|category| category.ios_app_id.as_ref() == Some(&app_id)) {
-      let id = category.id.clone();
-      self.select_category(id, window, cx);
-      return;
-    }
-    let name = self.app_list().iter().find(|app| app.id == app_id).map(|app| app.name.clone()).unwrap_or_default();
-    self.create_category(&name, Some(app_id), window, cx);
-  }
-
   /// Opens the edit page of the open category with its current values in the fields.
   pub(crate) fn edit_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let Some(category) = self.category().cloned() else { return };
