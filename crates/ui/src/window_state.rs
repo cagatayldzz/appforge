@@ -7,6 +7,9 @@ use gpui_kit::*;
 const DEFAULT_WIDTH: f32 = 1100.;
 const DEFAULT_HEIGHT: f32 = 760.;
 
+/// The title band's height, the same as the gcode toolbar; the window buttons are centered in it.
+pub const TITLE_BAR_HEIGHT: Pixels = px(40.);
+
 /// The smallest size the window can be dragged to.
 pub const MIN_WIDTH: f32 = 800.;
 pub const MIN_HEIGHT: f32 = 550.;

@@ -1,5 +1,7 @@
 use appforge_ai::Provider;
-use appforge_storage::{AppleAccount, Language, MemorySecrets, PrivacyDeclaration, SecretKey, SecretStore, Settings, WindowMode, WindowState};
+use appforge_storage::{
+  AppleAccount, Category, Language, MemorySecrets, PrivacyDeclaration, SecretKey, SecretStore, Settings, WindowMode, WindowState,
+};
 use std::{
   fs,
   sync::atomic::{AtomicUsize, Ordering},
@@ -58,14 +60,15 @@ fn memory_secrets_store_read_and_delete() {
 }
 
 #[test]
-fn language_and_onboarding_default_then_round_trip() {
+fn language_and_categories_default_then_round_trip() {
   let dir = temporary_dir("settings-language");
   let path = dir.join("settings.json");
   fs::write(&path, "{}").unwrap();
   let loaded = Settings::load(&path).unwrap();
   assert_eq!(loaded.language, Language::English);
-  assert!(!loaded.onboarded);
-  let settings = Settings { language: Language::Turkish, onboarded: true, ..Default::default() };
+  assert!(loaded.categories.is_empty() && loaded.google.is_none());
+  let category = Category { id: "c1".into(), name: "Hexumi".into(), ios_app_id: Some("100".into()), android_package: "com.hexumi.game".into() };
+  let settings = Settings { language: Language::Turkish, categories: vec![category], ..Default::default() };
   settings.save(&path).unwrap();
   assert!(fs::read_to_string(&path).unwrap().contains("\"turkish\""));
   assert_eq!(Settings::load(&path).unwrap(), settings);

@@ -13,6 +13,15 @@ impl Workspace {
     cx.notify();
   }
 
+  pub fn set_language(&mut self, language: Language, window: &mut Window, cx: &mut Context<Self>) {
+    if self.settings.language == language {
+      return;
+    }
+    self.settings.language = language;
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
   pub fn save_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     if self.settings_locked {
       Self::error(window, cx, tr(self.settings.language, "theSettingsFileCould"));

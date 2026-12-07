@@ -1,4 +1,4 @@
-//! Startup (the Keychain) and signing in and out of App Store Connect.
+//! Startup (the Keychain) and connecting to and disconnecting from App Store Connect.
 
 use super::*;
 
@@ -135,7 +135,6 @@ impl Workspace {
 
   pub(super) fn signed_in(&mut self, account: AppleAccount, pem: String, client: Client, window: &mut Window, cx: &mut Context<Self>) {
     self.settings.apple = Some(account);
-    self.settings.onboarded = true;
     self.save_settings(window, cx);
     let l = self.settings.language;
     let secrets = self.secrets.clone();
@@ -173,13 +172,13 @@ impl Workspace {
     if self.client.is_some() {
       let account = self.settings.apple.clone();
       window.close_dialog(cx);
-      self.settings.onboarded = true;
       self.clear_apple_session(window, cx);
       if let Some(account) = account {
         set_input(&self.login.issuer, &account.issuer_id, window, cx);
         set_input(&self.login.key_id, &account.key_id, window, cx);
       }
-      self.login.step = 1;
+      self.show_settings = true;
+      self.settings_page = SettingsPage::Connections;
       self.login.key = None;
       self.login.error = Some(tr(self.settings.language, "appStoreConnectRejected"));
       cx.notify();
@@ -207,7 +206,6 @@ impl Workspace {
     self.tasks.draft = None;
     self.drafting = None;
     self.report = None;
-    self.show_settings = false;
     self.tasks.apps = None;
     cx.notify();
   }

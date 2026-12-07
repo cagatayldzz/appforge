@@ -15,6 +15,24 @@ pub struct AppleAccount {
   pub key_id: String,
 }
 
+/// The Google Play service account that is connected. The private key itself lives in the Keychain.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct GoogleAccount {
+  pub client_email: String,
+}
+
+/// A group of one product's apps: the name the user gave it, its App Store Connect app and its Android package.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Category {
+  pub id: String,
+  pub name: String,
+  /// The App Store Connect app id of the iOS app, once it is chosen.
+  pub ios_app_id: Option<String>,
+  /// The package name of the Android app, for example `com.example.app`; empty until it is entered.
+  pub android_package: String,
+}
+
 /// Which AI provider analyses an app, and the model each provider uses. API keys live in the Keychain.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
@@ -113,11 +131,12 @@ pub struct WindowState {
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
-  /// The welcome screen was shown and finished.
-  pub onboarded: bool,
   pub skip_update_check_on_launch: bool,
   pub language: Language,
   pub apple: Option<AppleAccount>,
+  pub google: Option<GoogleAccount>,
+  /// The categories in the left column, in the order the user made them.
+  pub categories: Vec<Category>,
   pub ai: AiSettings,
   /// Privacy answers per App Store Connect app id.
   pub privacy: BTreeMap<String, PrivacyDeclaration>,

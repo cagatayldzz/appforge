@@ -26,7 +26,10 @@ fn open_window(cx: &mut App) {
   let options = WindowOptions {
     window_bounds: Some(appforge_ui::initial_window_bounds(cx)),
     window_min_size: Some(size(px(appforge_ui::MIN_WIDTH), px(appforge_ui::MIN_HEIGHT))),
-    titlebar: Some(TitleBar::title_bar_options()),
+    titlebar: Some(TitlebarOptions {
+      traffic_light_position: Some(point(px(18.), appforge_ui::TITLE_BAR_HEIGHT / 2. - px(6.))),
+      ..TitleBar::title_bar_options()
+    }),
     ..TitleBar::window_options()
   };
   gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| Workspace::new(window, cx))).detach_and_log_err(cx);

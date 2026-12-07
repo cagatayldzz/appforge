@@ -20,11 +20,11 @@ apps/appforge → app → ui → compliance → appstore
 | `compliance` | Built-in rules over an app snapshot, the Apple guidelines catalog, the playbook download and cache, the AI analysis (prompt, JSON answer) and the AI-written store listing (`draft_listing_field`: prompt, answer cut to Apple's limits). |
 | `project` | Reads a short description of an app's source folder for the AI: the folder shape, README, manifests and the texts the app shows. Never reads secrets (`.env`, keys, signing files) or follows links; at most about 10,000 tokens. |
 | `storage` | The data directory: `settings.json` (language, account ids, AI choices, per-app privacy answers and code folders, the window as it was left), `ai-usage.json` (`UsageLedger`), `icons/<app id>.png` (`IconCache`) and the Keychain (`SecretStore`). |
-| `ui` | The window: sign-in, the bars and pages of the signed-in window, Analysis and Settings. |
+| `ui` | The window: categories, the bars and pages of the main window, Analysis and Settings (including Connections). |
 | `updater` | Checks GitHub releases, verifies and stages macOS app bundles, and replaces the installed bundle on restart. The UI runs its blocking calls on background tasks. |
 | `app` | Startup: the window (opened the way it was left), key bindings and the menu. |
 
-Detail pages use the content width beside the two navigation rails to choose between one and two columns. Forms keep the editable sections together and place related reference information beside them when space allows. Media and review lists can use a wider frame. The all-apps grid adapts its column count to the full area beside the activity bar.
+Detail pages use the content width beside the two navigation rails to choose between one and two columns. Forms keep the editable sections together and place related reference information beside them when space allows. Media and review lists can use a wider frame. The apps grid adapts its column count to the full area beside the activity bar.
 
 ## Code map (`crates/ui/src`)
 
@@ -33,13 +33,13 @@ For all crates in one list, run `scripts/code-map.sh`: every source file with it
 | File | Owns |
 | --- | --- |
 | `workspace/mod.rs` | `Workspace`, the one state of the window (fields, `Load<T>`, tabs, `Tasks`, `AppData`) and `new`. Behavior lives in the sibling files below, all `impl Workspace`. |
-| `workspace/session.rs` | Startup from the Keychain, sign-in and sign-out, the `.p8` file. |
+| `workspace/session.rs`, `workspace/google.rs`, `workspace/categories.rs` | Startup from the Keychain, App Store Connect connect and disconnect, the `.p8` file; the Google Play service account; the categories. |
 | `workspace/apps.rs` | The app list (`Arc<[App]>`, shared), icons, versions, the selected app, its snapshot, the report (`Arc<Report>`), page jumps and Back. |
 | `workspace/saving.rs` | Saving the pages to App Store Connect and the privacy answers. |
 | `workspace/ai.rs` | The AI analysis, the playbook, provider and keys, and the AI usage totals. |
 | `workspace/settings.rs` | Saving settings, the window place, code folders. |
 | `view.rs` | `Render for Workspace`: the title band and which screen shows. |
-| `welcome.rs`, `login.rs`, `setup.rs`, `guide_art.rs` | First run: the welcome screen, the sign-in guide, its frame (sidebar, progress, pinned actions) and the small drawings of Apple's page. |
+| `category_view.rs`, `connections_view.rs` | The category header, edit page and platform sides; the Connections page of Settings (App Store Connect key, Google Play service account). |
 | `sidebar.rs` | The signed-in bars: the activity bar and the sidebar (app, page menu, Reload and Save; or the pages of Settings). |
 | `apps_view.rs` | The grid of all apps. |
 | `detail.rs`, `forms.rs` | The app detail layout and the forms for listing, review and privacy. |
@@ -60,14 +60,14 @@ For all crates in one list, run `scripts/code-map.sh`: every source file with it
 
 ## Window layout
 
-A title band (drag area, the rail color) sits above the content.
+A title band (drag area, the rail color, 40 px like gcode's toolbar, with the window buttons centered in it and no title text) sits above the content.
 
-**Signed out**: a fixed sidebar holds the brand and language. The welcome screen uses the main workspace’s section layout with the progress and Get started action in the sidebar. During sign-in, progress appears above the current step and Back and Next stay pinned at the bottom. The steps are the welcome screen (first launch only), then the three-step sign-in guide: a checklist of five things to do on Apple's site (the drawings are pictures of Apple's page, labelled as such, and only the first button is real), the Issuer ID and Key ID, and the `.p8` file.
+There is no first-run wizard: the window opens straight on the home page. Without an App Store Connect or Google Play connection, the pages that need it say so and open Settings › Connections.
 
-**Signed in**: three columns.
+Three columns.
 
-- The **activity bar** (56 px): the Apps button, one avatar button per app (its icon, or its first letter), and Settings at the bottom.
-- The **sidebar** (280 px): at the top the open app (icon, name, bundle id, the version with where it stands at Apple, and the review score, which opens the Analysis page), under it the pages of the app as a menu grouped like App Store Connect (iOS App: the version chip, which opens the version page, and Add Platform; General: App Information, App Compliance, App Review with a red dot after a rejection, History (`history.rs`); App Store › Trust & Safety: App Privacy, Ratings and Reviews; Monetization: Pricing and Availability). The version page (`DetailTab::ProductPage`, titled "iOS App Version 1.0") is one page that scrolls, as in App Store Connect: the rejection notice, Product Page Information (listing language, listing texts, media), Build, App Review Information (contact, sign-in, notes), App Store Version Release, the submissions with Submit and Withdraw, and the versions; Add for Review is in its heading and one Save covers the listing and the review information; the sidebar's App Review row is its own page (`DetailTab::Submissions`, `review_submissions.rs`): the submissions sent to App Review as a table (date, versions, submitted by, items, status), each date opening the submission in App Store Connect. App Compliance links to App Store Connect for the declarations the API does not offer. Analysis is not listed; the score tile opens it, and at the bottom Reload and Save (sidebar Save on App Information, App Review and App Privacy). While Settings is open it lists the pages of Settings instead. It does not show while the grid of all apps is open.
+- The **activity bar** (56 px): the Home button (the grid of every iOS app of the connected account; a card opens the category of that app, or makes one named after it), one avatar button per category (its first letter; a logo is chosen later), the Add category button, and Settings at the bottom.
+- The **sidebar** (280 px): at the top the open category (avatar, name, an edit button, and the iOS / Android switch) and, on the iOS side with an app, the open app (icon, name, bundle id, the version with where it stands at Apple, and the review score, which opens the Analysis page), under it the pages of the app as a menu grouped like App Store Connect (iOS App: the version chip, which opens the version page, and Add Platform; General: App Information, App Compliance, App Review with a red dot after a rejection, History (`history.rs`); App Store › Trust & Safety: App Privacy, Ratings and Reviews; Monetization: Pricing and Availability). The version page (`DetailTab::ProductPage`, titled "iOS App Version 1.0") is one page that scrolls, as in App Store Connect: the rejection notice, Product Page Information (listing language, listing texts, media), Build, App Review Information (contact, sign-in, notes), App Store Version Release, the submissions with Submit and Withdraw, and the versions; Add for Review is in its heading and one Save covers the listing and the review information; the sidebar's App Review row is its own page (`DetailTab::Submissions`, `review_submissions.rs`): the submissions sent to App Review as a table (date, versions, submitted by, items, status), each date opening the submission in App Store Connect. App Compliance links to App Store Connect for the declarations the API does not offer. Analysis is not listed; the score tile opens it, and at the bottom Reload and Save (sidebar Save on App Information, App Review and App Privacy). While Settings is open it lists the pages of Settings instead. It does not show on the home page. The iOS side of a category without an app shows the grid of apps to choose one; the Android side shows the Google Play connection and the package name (its detail pages are not built yet); the edit page (`category_view.rs`) holds the name, the iOS app, the Android package and deleting the category.
 - The **main area**: the page, which scrolls, in flat sections (a heading with a line under it, no boxes). The grid of all apps (`apps_view.rs`, three columns) takes the whole width.
 
 The app has these pages: the version page (**iOS App Version**, with listing texts, media, App Review Information and build and release), **App Information** (its display-only tab includes the age ratings), **App Compliance**, **App Review** (the submissions), **App Privacy**, **Ratings and Reviews**, **Pricing and Availability**, and **Analysis** (AppForge's own, opened from the score tile). Settings has General, Account, AI provider, Code folders, Rules and About.
@@ -91,13 +91,13 @@ The interface language (English or Türkçe) is `Settings.language`. Texts live 
 
 | Path | Holds |
 | --- | --- |
-| `settings.json` | Language, whether the welcome screen was done, Issuer ID and Key ID, the AI provider and models, privacy answers per app, code folders per app, the window. A file that cannot be read is never overwritten. |
+| `settings.json` | Language, the categories (name, iOS app id, Android package), Issuer ID and Key ID, the Google Play service account email, the AI provider and models, privacy answers per app, code folders per app, the window. A file that cannot be read is never overwritten. |
 | `ai-usage.json` | What the AI features used: requests, tokens and estimated cost per model since the last reset (`UsageLedger`). A file that cannot be read is never overwritten. |
 | `icons/<app id>.png` | App icons, refreshed when a day old. |
 | `apple-guidelines.json` | The last validated Apple guidelines catalog, check time and latest per-rule changes. |
 | `playbook/` | The cached compliance playbook, refreshed weekly. |
 
-Secrets (the `.p8` key, AI API keys) are only in the macOS Keychain, service `AppForge`, in release builds. Development builds (`bun run dev`) keep them in `dev-secrets.json` in the data directory (mode 0600, `FileSecrets`), because an ad-hoc signed build is new every time and the Keychain would ask for its password after each build. Sign in again once in a development build.
+Secrets (the `.p8` key, the Google Play service account JSON, AI API keys) are only in the macOS Keychain, service `AppForge`, in release builds. Development builds (`bun run dev`) keep them in `dev-secrets.json` in the data directory (mode 0600, `FileSecrets`), because an ad-hoc signed build is new every time and the Keychain would ask for its password after each build. Connect again once in a development build.
 
 ## Window state
 

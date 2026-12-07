@@ -1,4 +1,4 @@
-//! The AppForge interface: sign in to App Store Connect, browse apps, edit App Information, App Review and
+//! The AppForge interface: categories of iOS and Android apps, connections to App Store Connect and Google Play, browse apps, edit App Information, App Review and
 //! App Privacy, and see what could get an app rejected.
 
 mod about;
@@ -6,31 +6,29 @@ mod age_rating;
 mod age_ratings_page;
 mod analysis;
 mod apps_view;
+mod category_view;
+mod connections_view;
 mod customer_reviews;
 mod detail;
 mod distribution;
 mod finding_card;
 mod finding_fix;
 mod forms;
-mod guide_art;
 mod guidelines;
 mod history;
 pub mod i18n;
 mod information_sections;
 mod listing_ai;
 mod localization;
-mod login;
 mod pricing;
 mod privacy_preview;
 mod product_page;
 mod review_submissions;
 mod settings_view;
-mod setup;
 mod sidebar;
 mod store_pages;
 mod theme;
 mod view;
-mod welcome;
 mod widgets;
 mod window_state;
 mod workspace;
@@ -38,7 +36,7 @@ mod workspace;
 use gpui_kit::{component::Theme, *};
 use std::borrow::Cow;
 
-pub use window_state::{initial_window_bounds, MIN_HEIGHT, MIN_WIDTH};
+pub use window_state::{initial_window_bounds, MIN_HEIGHT, MIN_WIDTH, TITLE_BAR_HEIGHT};
 pub use workspace::Workspace;
 
 actions!(appforge, [Quit]);

@@ -3,7 +3,7 @@
 use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE_SM},
-  widgets::{app_avatar, centered_with_width, state_badge, ACTIVITY_BAR_WIDTH},
+  widgets::{app_avatar, centered_with_width, state_badge, ACTIVITY_BAR_WIDTH, SIDEBAR_WIDTH},
   workspace::{Load, Workspace},
 };
 use gpui_kit::{
@@ -14,7 +14,9 @@ use gpui_kit::{
 
 impl Workspace {
   pub(crate) fn render_apps(&mut self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-    let available = window.viewport_size().width - px(ACTIVITY_BAR_WIDTH);
+    // Choosing an app for a category has the category's sidebar beside the grid.
+    let choosing = self.selected_category.is_some();
+    let available = window.viewport_size().width - px(ACTIVITY_BAR_WIDTH) - if choosing { px(SIDEBAR_WIDTH) } else { px(0.) };
     let columns = (2..=5).rev().find(|columns| available >= window.rem_size() * (4. + 18. * f32::from(*columns))).unwrap_or(2u16);
     let c = colors(cx);
     let l = self.settings.language;
@@ -24,11 +26,16 @@ impl Workspace {
       .w_full()
       .justify_between()
       .items_start()
-      .child(v_flex().gap_1().child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(tr(l, "apps"))).child(if loading {
-        Skeleton::new().h_3().w_20().into_any_element()
-      } else {
-        div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(trf(l, "appsCount", &[&apps.len().to_string()])).into_any_element()
-      }))
+      .child(
+        v_flex()
+          .gap_1()
+          .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(tr(l, if choosing { "chooseTheIosApp" } else { "apps" })))
+          .child(if loading {
+            Skeleton::new().h_3().w_20().into_any_element()
+          } else {
+            div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(trf(l, "appsCount", &[&apps.len().to_string()])).into_any_element()
+          }),
+      )
       .child(self.reload_button(cx));
     let skeletons = (0..columns * 2).map(|n| skeleton_card(n, &c));
     let failure = match &self.apps {
@@ -75,7 +82,13 @@ impl Workspace {
                 )
               }),
           )
-          .on_click(cx.listener(move |this, _, window, cx| this.select_app(id.clone(), window, cx)))
+          .on_click(cx.listener(move |this, _, window, cx| {
+            if this.selected_category.is_some() {
+              this.link_ios_app(id.clone(), window, cx)
+            } else {
+              this.open_app_category(id.clone(), window, cx)
+            }
+          }))
           .into_any_element()
       })
       .collect();

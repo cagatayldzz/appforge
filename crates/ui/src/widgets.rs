@@ -26,8 +26,6 @@ use gpui_kit::{
 pub const SIDEBAR_WIDTH: f32 = 280.;
 /// Width of the activity bar, the strip of icon buttons on the far left.
 pub const ACTIVITY_BAR_WIDTH: f32 = 56.;
-/// The widest a form grows; longer lines are hard to read.
-pub const CONTENT_MAX_WIDTH: f32 = 760.;
 
 fn counter(length: usize, limit: Option<usize>, cx: &App) -> Option<impl IntoElement> {
   let limit = limit?;
@@ -129,11 +127,6 @@ pub(crate) fn area_field_with_action(
   let length = input.read(cx).value().chars().count();
   let header = h_flex().gap_2().items_center().child(action).children(counter(length, Some(limit), cx));
   labelled(input.entity_id(), label.into(), Some(header), Textarea::new(input), cx)
-}
-
-/// Centers a form in a readable column.
-pub fn centered(child: impl IntoElement) -> Div {
-  centered_with_width(child, px(CONTENT_MAX_WIDTH))
 }
 
 pub(crate) fn centered_with_width(child: impl IntoElement, width: impl Into<Length>) -> Div {

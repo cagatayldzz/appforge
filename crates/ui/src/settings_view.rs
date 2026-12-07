@@ -1,4 +1,4 @@
-//! The pages of Settings: general, account, AI provider and usage, code folders, rules, about.
+//! The pages of Settings: general, connections, AI provider and usage, code folders, rules, about.
 
 use crate::{
   i18n::{tr, trf},
@@ -309,20 +309,7 @@ impl Workspace {
           cx,
         ))
         .into_any_element(),
-      SettingsPage::Account => {
-        let account = match &self.settings.apple {
-          Some(account) => trf(l, "signedInWithKey", &[&account.key_id]),
-          None => tr(l, "notSignedIn"),
-        };
-        v_flex()
-          .child(setting_row(
-            tr(l, "account"),
-            Some(account),
-            Button::new("settings-sign-out").label(tr(l, "signOut")).outline().on_click(cx.listener(|this, _, window, cx| this.sign_out(window, cx))),
-            cx,
-          ))
-          .into_any_element()
-      }
+      SettingsPage::Connections => self.connections_body(cx),
       SettingsPage::AiProvider => {
         let [first, second] = Provider::ALL.map(|provider| self.provider_section(provider, cx).into_any_element());
         v_flex()

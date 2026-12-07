@@ -15,15 +15,13 @@ impl Workspace {
           }
           match result {
             Ok(apps) => {
-              let first = apps.first().map(|app| app.id.clone());
               let ids: Vec<String> = apps.iter().map(|app| app.id.clone()).collect();
               this.load_icons(ids.clone(), window, cx);
               this.load_versions(ids, window, cx);
               this.apps = Load::Ready(apps.into());
-              if this.selected.is_none() {
-                if let Some(id) = first {
-                  this.select_app(id, window, cx);
-                }
+              // The open category's iOS app opens once the list has arrived.
+              if let Some(id) = this.category().and_then(|category| category.ios_app_id.clone()) {
+                this.select_app(id, window, cx);
               }
             }
             Err(error) => {
@@ -130,8 +128,6 @@ impl Workspace {
   }
 
   pub fn select_app(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
-    self.show_settings = false;
-    self.show_all_apps = false;
     if self.selected.as_ref() != Some(&id) {
       self.back_tab = None;
       self.selected = Some(id.clone());

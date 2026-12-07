@@ -8,13 +8,17 @@ mod ai;
 mod ai_dialog;
 mod ai_progress;
 mod apps;
+mod categories;
 mod form_history;
+mod google;
 pub(crate) mod refresh;
 mod save_preview;
 mod saving;
 mod session;
 mod settings;
 mod updates;
+
+pub use categories::Platform;
 
 use appforge_ai::Provider;
 use appforge_appstore::{App as StoreApp, AppInfoLocalization, AppSnapshot, Client, Credentials, ReviewDetail, VersionLocalization};
@@ -107,7 +111,7 @@ impl DetailTab {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SettingsPage {
   General,
-  Account,
+  Connections,
   AiProvider,
   CodeFolders,
   Rules,
@@ -115,12 +119,12 @@ pub enum SettingsPage {
 }
 
 impl SettingsPage {
-  pub const ALL: [SettingsPage; 6] = [Self::General, Self::Account, Self::AiProvider, Self::CodeFolders, Self::Rules, Self::About];
+  pub const ALL: [SettingsPage; 6] = [Self::General, Self::Connections, Self::AiProvider, Self::CodeFolders, Self::Rules, Self::About];
 
   pub fn label(self) -> &'static str {
     match self {
       Self::General => "general",
-      Self::Account => "account",
+      Self::Connections => "connections",
       Self::AiProvider => "aiProvider",
       Self::CodeFolders => "codeFolders",
       Self::Rules => "rules",
@@ -142,16 +146,17 @@ pub struct LoginKey {
 }
 
 pub struct LoginForm {
-  /// The visible step of the sign-in guide: 0 create a key, 1 IDs, 2 private key.
-  pub step: usize,
   pub issuer: Entity<InputState>,
   pub key_id: Entity<InputState>,
   pub key: Option<LoginKey>,
-  /// The name field of the drawing of Apple's Generate API Key window.
-  pub apple_name: Entity<InputState>,
-  /// Which of the sub-steps of the first guide step the user has ticked off.
-  pub done: [bool; crate::guide_art::KEY_STEP_COUNT],
   pub busy: bool,
+  pub error: Option<SharedString>,
+}
+
+/// The Google Play service account being connected: the JSON file chosen, before it is saved.
+#[derive(Default)]
+pub struct GoogleForm {
+  pub key: Option<LoginKey>,
   pub error: Option<SharedString>,
 }
 
@@ -169,6 +174,7 @@ pub(crate) struct Tasks {
   pub(crate) restore: Option<Task<()>>,
   pub(crate) sign_in: Option<Task<()>>,
   pub(crate) key_file: Option<Task<()>>,
+  pub(crate) google_file: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) apps: Option<Task<()>>,
   pub(crate) save: Option<Task<()>>,
@@ -253,8 +259,15 @@ pub struct Workspace {
   pub settings_page: SettingsPage,
   /// The provider whose saved key is being replaced.
   pub editing_key: Option<Provider>,
-  /// The main area shows every app as a grid instead of one app.
-  pub show_all_apps: bool,
+  /// The category open in the main area; none shows the home page with every iOS app.
+  pub selected_category: Option<String>,
+  /// Which platform of the open category shows.
+  pub platform: Platform,
+  /// The edit page of the open category shows instead of a platform.
+  pub editing_category: bool,
+  pub category_name: Entity<InputState>,
+  pub category_package: Entity<InputState>,
+  pub google: GoogleForm,
   /// The filters of the customer reviews page.
   pub(crate) review_status: crate::customer_reviews::ReviewStatus,
   pub(crate) review_rating: Option<u64>,
@@ -335,16 +348,9 @@ impl Workspace {
       Err(_) => (UsageLedger::default(), true),
     };
     let login = LoginForm {
-      step: 0,
       issuer: cx.new(|cx| InputState::new(window, cx).placeholder("00000000-0000-0000-0000-000000000000")),
       key_id: cx.new(|cx| InputState::new(window, cx).placeholder("ABC123DEFG")),
       key: None,
-      apple_name: cx.new(|cx| {
-        let mut state = InputState::new(window, cx);
-        state.set_value("AppForge", window, cx);
-        state
-      }),
-      done: [false; crate::guide_art::KEY_STEP_COUNT],
       busy: false,
       error: None,
     };
@@ -439,7 +445,12 @@ impl Workspace {
       show_settings: false,
       settings_page: SettingsPage::General,
       editing_key: None,
-      show_all_apps: false,
+      selected_category: None,
+      platform: Platform::default(),
+      editing_category: false,
+      category_name: cx.new(|cx| InputState::new(window, cx)),
+      category_package: cx.new(|cx| InputState::new(window, cx).placeholder("com.example.app")),
+      google: GoogleForm::default(),
       review_status: Default::default(),
       review_rating: None,
       review_territory: None,

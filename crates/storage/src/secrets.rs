@@ -10,6 +10,8 @@ const SERVICE: &str = "AppForge";
 pub enum SecretKey {
   /// The contents of the App Store Connect `.p8` private key.
   ApplePrivateKey,
+  /// The contents of the Google Play service account JSON key.
+  GoogleServiceAccount,
   ApiKey(Provider),
   HistoryPassword(git2::Oid, bool),
 }
@@ -18,6 +20,7 @@ impl SecretKey {
   pub(crate) fn account(self) -> String {
     match self {
       Self::ApplePrivateKey => "apple-private-key".into(),
+      Self::GoogleServiceAccount => "google-service-account".into(),
       Self::ApiKey(Provider::OpenAi) => "openai-api-key".into(),
       Self::ApiKey(Provider::Anthropic) => "anthropic-api-key".into(),
       Self::HistoryPassword(id, before) => format!("history-password-{id}-{before}"),
