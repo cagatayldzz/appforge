@@ -1,108 +1,38 @@
-//! The screens of a category: its header with the platform switch, the edit page, and the iOS and Android sides.
+//! The screens of a category: the home grid, the store listing of each platform and the edit page.
+//!
+//! The listing holds what App Store Connect and Google Play both require: the name, a short description, the full
+//! description and a header image.
 
 use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE, FONT_SIZE_SM},
-  widgets::{app_avatar, centered_with_width, setting_row, text_field, ACTIVITY_BAR_WIDTH},
-  workspace::{Load, Platform, Workspace},
+  widgets::{app_avatar, area_field, card, centered_with_width, list_row, required, text_field, ACTIVITY_BAR_WIDTH},
+  workspace::{Platform, Workspace},
 };
-use appforge_storage::Category;
 use gpui_kit::{
   component::{
-    button::{Button, ButtonGroup, ButtonVariants as _},
+    button::{Button, ButtonVariants as _},
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle},
     h_flex,
     scroll::ScrollableElement as _,
-    spinner::Spinner,
-    tag::Tag,
     v_flex, Icon, IconName, Selectable as _, Sizable as _,
   },
   *,
 };
 
+/// The most each store allows in the name and the full description.
+const NAME_LIMIT: usize = 30;
+const DESCRIPTION_LIMIT: usize = 4000;
+
+/// The short description is the subtitle on the App Store (30 characters) and the short description on Google Play (80).
+fn short_description_limit(platform: Platform) -> usize {
+  match platform {
+    Platform::Ios => 30,
+    Platform::Android => 80,
+  }
+}
+
 impl Workspace {
-  /// The top of the sidebar of a category: its avatar and name, an edit button and the iOS / Android switch.
-  pub(crate) fn category_header(&self, category: &Category, cx: &mut Context<Self>) -> AnyElement {
-    let c = colors(cx);
-    let l = self.settings.language;
-    let platform = self.platform;
-    let switch = ButtonGroup::new("category-platform")
-      .outline()
-      .small()
-      .w_full()
-      .child(Button::new("platform-ios").label(tr(l, "ios")).selected(platform == Platform::Ios && !self.editing_category))
-      .child(Button::new("platform-android").label(tr(l, "android")).selected(platform == Platform::Android && !self.editing_category))
-      .on_click(cx.listener(|this, selected: &Vec<usize>, _, cx| {
-        let platform = if selected.contains(&1) { Platform::Android } else { Platform::Ios };
-        this.set_platform(platform, cx);
-      }));
-    v_flex()
-      .w_full()
-      .flex_none()
-      .gap_3()
-      .p_4()
-      .border_b_1()
-      .border_color(c.border)
-      .child(
-        h_flex()
-          .gap_3()
-          .items_center()
-          .child(app_avatar(&category.id, &category.name, true, false, None, cx).size_10())
-          .child(div().flex_1().min_w_0().truncate().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(category.name.clone()))
-          .child(
-            Button::new("edit-category")
-              .icon(Icon::new(IconName::Settings))
-              .ghost()
-              .small()
-              .selected(self.editing_category)
-              .tooltip(tr(l, "editCategory"))
-              .on_click(cx.listener(|this, _, window, cx| this.edit_category(window, cx))),
-          ),
-      )
-      .child(switch)
-      .into_any_element()
-  }
-
-  /// What shows in the main area while a category is open.
-  pub(crate) fn render_category_main(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-    let Some(category) = self.category().cloned() else { return div().into_any_element() };
-    if self.editing_category {
-      return self.render_category_edit(&category, cx).into_any_element();
-    }
-    match self.platform {
-      Platform::Ios => self.render_category_ios(&category, window, cx),
-      Platform::Android => self.render_category_android(&category, cx),
-    }
-  }
-
-  fn render_category_ios(&mut self, category: &Category, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-    let l = self.settings.language;
-    if self.client.is_none() {
-      return self.connect_prompt(tr(l, "iosNotConnected"), tr(l, "iosNotConnectedText"), cx);
-    }
-    let Some(app_id) = &category.ios_app_id else {
-      // No app yet: the grid of apps is the way to choose one.
-      return self.render_apps(window, cx).into_any_element();
-    };
-    match (&self.apps, self.selected_app().filter(|app| &app.id == app_id)) {
-      (Load::Ready(_), Some(app)) => self.render_detail(app, crate::widgets::has_room_for_columns(window), cx).into_any_element(),
-      (Load::Ready(_), None) => self.render_message(tr(l, "appNotFound"), tr(l, "appNotFoundText"), cx).into_any_element(),
-      (Load::Failed(message), _) => self.render_message(tr(l, "couldNotLoadYour"), message.clone(), cx).into_any_element(),
-      _ => v_flex().flex_1().items_center().justify_center().child(Spinner::new()).into_any_element(),
-    }
-  }
-
-  /// The Android side: the Google Play connection and the package name. Its detail pages are not built yet.
-  fn render_category_android(&mut self, category: &Category, cx: &mut Context<Self>) -> AnyElement {
-    let l = self.settings.language;
-    if self.settings.google.is_none() {
-      return self.connect_prompt(tr(l, "androidNotConnected"), tr(l, "androidNotConnectedText"), cx);
-    }
-    let text =
-      if category.android_package.is_empty() { tr(l, "androidNoPackage") } else { trf(l, "androidComingSoon", &[&category.android_package]) };
-    self.render_message(tr(l, "androidApp"), text, cx).into_any_element()
-  }
-
   /// The home page: one card per category, each opening that category.
   pub(crate) fn render_home(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
     let l = self.settings.language;
@@ -148,14 +78,7 @@ impl Workspace {
           .cursor_pointer()
           .hover(move |card| card.bg(c.hover).border_color(c.control_border))
           .child(app_avatar(&category.id, &category.name, true, false, None, cx).size_10())
-          .child(
-            v_flex().flex_1().min_w_0().gap_1().child(div().truncate().font_weight(FontWeight::SEMIBOLD).child(category.name.clone())).child(
-              h_flex()
-                .gap_1p5()
-                .children(category.ios_app_id.is_some().then(|| Tag::secondary().small().child(tr(l, "ios"))))
-                .children((!category.android_package.is_empty()).then(|| Tag::secondary().small().child(tr(l, "android")))),
-            ),
-          )
+          .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(category.name.clone()))
           .on_click(cx.listener(move |this, _, window, cx| this.select_category(id.clone(), window, cx)))
           .into_any_element()
       })
@@ -180,63 +103,120 @@ impl Workspace {
       .into_any_element()
   }
 
-  /// An empty page that says a connection is missing and opens Settings on it.
-  fn connect_prompt(&self, title: SharedString, text: SharedString, cx: &mut Context<Self>) -> AnyElement {
-    let l = self.settings.language;
-    let open =
-      Button::new("open-connections").label(tr(l, "openConnections")).primary().on_click(cx.listener(|this, _, _, cx| this.open_connections(cx)));
-    div()
-      .flex_1()
-      .flex()
-      .p_8()
-      .child(
-        Empty::new()
-          .header(
-            EmptyHeader::new()
-              .media(EmptyMedia::new().child(Icon::new(IconName::Settings)))
-              .title(EmptyTitle::new().child(title))
-              .description(EmptyDescription::new().child(text)),
-          )
-          .content(EmptyContent::new().child(open)),
-      )
-      .into_any_element()
+  /// What shows in the main area while a category is open: its listing, or its edit page.
+  pub(crate) fn render_category_main(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    if self.editing_category {
+      self.render_category_edit(cx).into_any_element()
+    } else {
+      self.render_listing(cx).into_any_element()
+    }
   }
 
-  /// The edit page: name, iOS app, Android package, and deleting the category.
-  fn render_category_edit(&mut self, category: &Category, cx: &mut Context<Self>) -> impl IntoElement {
+  /// The sidebar of a category: its name with an edit button, then a row for each platform.
+  pub(crate) fn category_sidebar_content(&mut self, cx: &mut Context<Self>) -> (AnyElement, Vec<AnyElement>) {
     let l = self.settings.language;
-    let app_name = category.ios_app_id.as_ref().and_then(|id| self.app_list().iter().find(|app| &app.id == id).map(|app| app.name.clone()));
-    let ios_text = match (&category.ios_app_id, app_name) {
-      (_, Some(name)) => name.into(),
-      (Some(_), None) => tr(l, "appNotFound"),
-      (None, None) => tr(l, "noIosAppChosen"),
-    };
-    let ios_button = Button::new("unlink-ios")
-      .label(if category.ios_app_id.is_some() { tr(l, "chooseAnotherApp") } else { tr(l, "chooseAnApp") })
-      .outline()
-      .on_click(cx.listener(|this, _, window, cx| this.unlink_ios_app(window, cx)));
-    let body = v_flex()
-      .gap_4()
-      .child(text_field(tr(l, "categoryName"), &self.category_name, None, cx))
-      .child(setting_row(tr(l, "iosApp"), Some(ios_text), ios_button, cx))
-      .child(text_field(tr(l, "androidPackage"), &self.category_package, None, cx))
+    let name = self.category().map(|category| category.name.clone()).unwrap_or_default();
+    let editing = self.editing_category;
+    let header = h_flex()
+      .h_10()
+      .px_4()
+      .gap_2()
+      .flex_none()
+      .items_center()
+      .justify_between()
+      .child(div().flex_1().min_w_0().truncate().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(name))
       .child(
-        h_flex()
-          .justify_between()
-          .child(h_flex().gap_2().child(
-            Button::new("save-category").label(tr(l, "save")).primary().on_click(cx.listener(|this, _, window, cx| this.save_category(window, cx))),
-          ))
-          .child(
-            Button::new("delete-category")
-              .label(tr(l, "deleteCategory"))
-              .danger()
-              .outline()
-              .on_click(cx.listener(|this, _, window, cx| this.confirm_delete_category(window, cx))),
-          ),
-      );
-    v_flex().id("category-edit").flex_1().min_h_0().overflow_y_scrollbar().child(centered_with_width(
-      v_flex().py_6().gap_4().child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(tr(l, "editCategory"))).child(body),
-      rems(40.),
-    ))
+        Button::new("edit-category")
+          .icon(Icon::new(IconName::Settings))
+          .ghost()
+          .small()
+          .selected(editing)
+          .tooltip(tr(l, "editCategory"))
+          .on_click(cx.listener(|this, _, window, cx| this.edit_category(window, cx))),
+      )
+      .into_any_element();
+    let rows = [(Platform::Ios, "ios"), (Platform::Android, "android")]
+      .into_iter()
+      .map(|(platform, label)| {
+        list_row(SharedString::from(format!("platform-{label}")), self.platform == platform && !editing, cx)
+          .py_2()
+          .child(tr(l, label))
+          .on_click(cx.listener(move |this, _, window, cx| this.set_platform(platform, window, cx)))
+          .into_any_element()
+      })
+      .collect();
+    (header, rows)
+  }
+
+  /// The four fields both stores require, for the platform that shows.
+  fn render_listing(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    let l = self.settings.language;
+    let c = colors(cx);
+    let platform = self.platform;
+    let header_image = self.current_listing().and_then(|listing| listing.header_image.clone());
+    let image_hint = match platform {
+      Platform::Ios => tr(l, "headerImageHintIos"),
+      Platform::Android => tr(l, "headerImageHintAndroid"),
+    };
+    let preview = match &header_image {
+      Some(path) => div()
+        .w_full()
+        .h_40()
+        .rounded_md()
+        .overflow_hidden()
+        .border_1()
+        .border_color(c.border)
+        .child(img(path.clone()).size_full().object_fit(ObjectFit::Contain))
+        .into_any_element(),
+      None => div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(tr(l, "noImageChosen")).into_any_element(),
+    };
+    let image_actions = h_flex()
+      .gap_2()
+      .child(
+        Button::new("choose-header-image")
+          .icon(Icon::new(IconName::Plus))
+          .label(tr(l, if header_image.is_some() { "chooseAnotherImage" } else { "chooseImage" }))
+          .outline()
+          .on_click(cx.listener(|this, _, window, cx| this.choose_header_image(window, cx))),
+      )
+      .children(header_image.is_some().then(|| {
+        Button::new("clear-header-image")
+          .label(tr(l, "remove"))
+          .ghost()
+          .on_click(cx.listener(|this, _, window, cx| this.clear_header_image(window, cx)))
+      }));
+    let image = card(tr(l, "headerImage"), Some(image_hint), None, v_flex().gap_3().child(preview).child(image_actions), &c);
+    let form = v_flex()
+      .w_full()
+      .py_6()
+      .gap_4()
+      .child(text_field(required(tr(l, "appName")), &self.listing.name, Some(NAME_LIMIT), cx))
+      .child(text_field(required(tr(l, "shortDescription")), &self.listing.short_description, Some(short_description_limit(platform)), cx))
+      .child(area_field(required(tr(l, "fullDescription")), &self.listing.description, Some(DESCRIPTION_LIMIT), cx))
+      .child(image)
+      .child(h_flex().child(
+        Button::new("save-listing").label(tr(l, "save")).primary().on_click(cx.listener(|this, _, window, cx| this.save_listing(window, cx))),
+      ));
+    v_flex().id("listing").flex_1().min_h_0().overflow_y_scrollbar().child(centered_with_width(form, rems(48.)))
+  }
+
+  /// The edit page: the name of the category, and deleting it.
+  fn render_category_edit(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    let l = self.settings.language;
+    let body = v_flex().py_6().gap_4().child(text_field(tr(l, "categoryName"), &self.category_name, None, cx)).child(
+      h_flex()
+        .justify_between()
+        .child(
+          Button::new("save-category").label(tr(l, "save")).primary().on_click(cx.listener(|this, _, window, cx| this.save_category(window, cx))),
+        )
+        .child(
+          Button::new("delete-category")
+            .label(tr(l, "deleteCategory"))
+            .danger()
+            .outline()
+            .on_click(cx.listener(|this, _, window, cx| this.confirm_delete_category(window, cx))),
+        ),
+    );
+    v_flex().id("category-edit").flex_1().min_h_0().overflow_y_scrollbar().child(centered_with_width(body, rems(40.)))
   }
 }

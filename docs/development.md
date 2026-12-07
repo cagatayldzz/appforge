@@ -38,7 +38,7 @@ Automation uses only shell and Rust; there is no TypeScript or other runtime in 
 from Conventional Commits since the latest `v*` tag: a breaking change (`!:` or `BREAKING CHANGE:`) is major,
 `feat` is minor, everything else is patch. The workflow then:
 
-1. **Validate**: Apple secrets are present, shell tests, `cargo fmt`, clippy and tests of `appforge-ai`, `appforge-appstore`, `appforge-compliance`, `appforge-project`, `appforge-storage`.
+1. **Validate**: Apple secrets are present, shell tests, `cargo fmt`, clippy and tests of `appforge-appstore`, `appforge-storage`.
 2. **Prepare**: choose the version, stamp `Cargo.toml`, `Cargo.lock`, `package.json` and `Info.plist` in the CI checkout, write `RELEASE_NOTES.md` (commit titles grouped as New Features, Bug Fixes, Documentation, Chores, with a changelog link).
 3. **Build** (macOS, in parallel): workspace clippy and tests; release build, Developer ID signature, notarization, `AppForge-<tag>-macos-arm64.zip`.
 4. **Verify**: exactly the expected assets, none empty, `SHA256SUMS.txt`.
@@ -70,11 +70,8 @@ The version in the repository is stamped only in CI; the tag is the source of tr
 | `appforge` | app | executable entry point (binary `AppForge`) |
 | `appforge-app` | lib | startup, window, key bindings |
 | `appforge-ui` | lib | views built with GPUI Kit |
-| `appforge-compliance` | lib | review rules, playbook, AI analysis, AI-written listing |
-| `appforge-project` | lib | short description of an app's source folder for the AI |
-| `appforge-appstore` | lib | App Store Connect API client, app icons |
-| `appforge-ai` | lib | OpenAI and Claude clients, the low-cost models and their prices |
-| `appforge-storage` | lib | settings, icon cache, Keychain secrets |
+| `appforge-appstore` | lib | App Store Connect API client |
+| `appforge-storage` | lib | settings, categories, Keychain secrets |
 
 Code map and data flow: [architecture](architecture.md).
 

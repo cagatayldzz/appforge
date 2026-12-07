@@ -2,31 +2,12 @@
 //! App Privacy, and see what could get an app rejected.
 
 mod about;
-mod age_rating;
-mod age_ratings_page;
-mod analysis;
-mod apps_view;
 mod category_view;
 mod connections_view;
-mod customer_reviews;
-mod detail;
-mod distribution;
-mod finding_card;
-mod finding_fix;
 mod forms;
-mod guidelines;
-mod history;
 pub mod i18n;
-mod information_sections;
-mod listing_ai;
-mod localization;
-mod pricing;
-mod privacy_preview;
-mod product_page;
-mod review_submissions;
 mod settings_view;
 mod sidebar;
-mod store_pages;
 mod theme;
 mod view;
 mod widgets;

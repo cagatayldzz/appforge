@@ -1,7 +1,8 @@
 //! Categories: the groups in the left column. Each has a name, an iOS app and an Android package.
 
 use super::*;
-use appforge_storage::Category;
+use crate::forms::{read_area, set_area};
+use appforge_storage::{Category, StoreListing};
 use gpui_kit::component::{
   button::{Button, ButtonVariants as _},
   h_flex,
@@ -24,98 +25,126 @@ impl Workspace {
     self.settings.categories.iter().find(|category| &category.id == id)
   }
 
-  /// Opens a category on its iOS side, with its app when one is chosen and App Store Connect is connected.
+  /// The listing of the open category on the platform that shows.
+  pub(crate) fn current_listing(&self) -> Option<&StoreListing> {
+    let category = self.category()?;
+    Some(match self.platform {
+      Platform::Ios => &category.ios,
+      Platform::Android => &category.android,
+    })
+  }
+
+  /// Puts the saved listing of the open category and platform into the fields.
+  pub(crate) fn fill_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(listing) = self.current_listing().cloned() else { return };
+    set_input(&self.listing.name, &listing.name, window, cx);
+    set_input(&self.listing.short_description, &listing.short_description, window, cx);
+    set_area(&self.listing.description, &listing.description, window, cx);
+  }
+
+  /// Opens a category on its iOS side.
   pub(crate) fn select_category(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
     self.show_settings = false;
     self.editing_category = false;
     self.platform = Platform::Ios;
-    let app = self.settings.categories.iter().find(|category| category.id == id).and_then(|category| category.ios_app_id.clone());
     self.selected_category = Some(id);
-    if let (Some(app), Load::Ready(_)) = (app, &self.apps) {
-      self.select_app(app, window, cx);
-    }
+    self.fill_listing(window, cx);
     cx.notify();
   }
 
-  /// The home page: every iOS app of the connected account.
+  /// The home page: every category.
   pub(crate) fn show_home(&mut self, cx: &mut Context<Self>) {
     self.show_settings = false;
     self.selected_category = None;
     self.editing_category = false;
     cx.notify();
   }
-
-  pub(crate) fn open_connections(&mut self, cx: &mut Context<Self>) {
-    self.show_settings = true;
-    self.settings_page = SettingsPage::Connections;
-    cx.notify();
-  }
-
-  pub(crate) fn set_platform(&mut self, platform: Platform, cx: &mut Context<Self>) {
+  pub(crate) fn set_platform(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     self.platform = platform;
     self.editing_category = false;
+    self.fill_listing(window, cx);
     cx.notify();
   }
 
   /// Adds a category and opens it. An empty name is refused with a notification.
-  pub(crate) fn create_category(&mut self, name: &str, ios_app_id: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+  pub(crate) fn create_category(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
     let name = name.trim();
     if name.is_empty() {
       Self::error(window, cx, tr(self.settings.language, "enterACategoryName"));
       return;
     }
-    let id = format!("category-{}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos());
-    self.settings.categories.push(Category { id: id.clone(), name: name.to_owned(), ios_app_id, android_package: String::new() });
+    let id = format!("category-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos());
+    self.settings.categories.push(Category { id: id.clone(), name: name.to_owned(), ..Default::default() });
     self.save_settings(window, cx);
     self.select_category(id, window, cx);
   }
 
-  /// Chooses the iOS app of the open category.
-  pub(crate) fn link_ios_app(&mut self, app_id: String, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(id) = self.selected_category.clone() else { return };
-    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
-      category.ios_app_id = Some(app_id.clone());
-    }
-    self.save_settings(window, cx);
-    self.select_app(app_id, window, cx);
-  }
-
-  /// Opens the edit page of the open category with its current values in the fields.
+  /// Opens the edit page of the open category with its name in the field.
   pub(crate) fn edit_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(category) = self.category().cloned() else { return };
-    set_input(&self.category_name, &category.name, window, cx);
-    set_input(&self.category_package, &category.android_package, window, cx);
+    let Some(name) = self.category().map(|category| category.name.clone()) else { return };
+    set_input(&self.category_name, &name, window, cx);
     self.editing_category = true;
     cx.notify();
   }
 
   pub(crate) fn save_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let name = read_input(&self.category_name, cx);
-    if name.trim().is_empty() {
+    if name.is_empty() {
       Self::error(window, cx, tr(self.settings.language, "enterACategoryName"));
       return;
     }
-    let package = read_input(&self.category_package, cx);
     let Some(id) = self.selected_category.clone() else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
-      category.name = name.trim().to_owned();
-      category.android_package = package.trim().to_owned();
+      category.name = name;
     }
     self.save_settings(window, cx);
     self.editing_category = false;
     cx.notify();
   }
 
-  /// Lets the user pick another iOS app for the open category.
-  pub(crate) fn unlink_ios_app(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let Some(id) = self.selected_category.clone() else { return };
+  /// Keeps what is typed in the listing fields with the open category and platform.
+  pub(crate) fn save_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let (name, short_description, description) =
+      (read_input(&self.listing.name, cx), read_input(&self.listing.short_description, cx), read_area(&self.listing.description, cx));
+    self.update_listing(window, cx, |listing| {
+      listing.name = name;
+      listing.short_description = short_description;
+      listing.description = description;
+    });
+    Self::success(window, cx, tr(self.settings.language, "listingSaved"));
+  }
+
+  fn update_listing(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl FnOnce(&mut StoreListing)) {
+    let (Some(id), platform) = (self.selected_category.clone(), self.platform) else { return };
     if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
-      category.ios_app_id = None;
+      change(match platform {
+        Platform::Ios => &mut category.ios,
+        Platform::Android => &mut category.android,
+      });
     }
     self.save_settings(window, cx);
-    self.editing_category = false;
-    self.platform = Platform::Ios;
     cx.notify();
+  }
+
+  /// Asks for the header image file of the open category and platform.
+  pub(crate) fn choose_header_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let receiver = cx.prompt_for_paths(PathPromptOptions {
+      files: true,
+      directories: false,
+      multiple: false,
+      prompt: Some(tr(self.settings.language, "chooseImage")),
+    });
+    self.tasks.header_file = Some(cx.spawn_in(window, async move |this, cx| {
+      if let Ok(Ok(Some(paths))) = receiver.await {
+        if let Some(path) = paths.into_iter().next() {
+          this.update_in(cx, |this, window, cx| this.update_listing(window, cx, |listing| listing.header_image = Some(path))).ok();
+        }
+      }
+    }));
+  }
+
+  pub(crate) fn clear_header_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.update_listing(window, cx, |listing| listing.header_image = None);
   }
 
   fn delete_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -165,7 +194,7 @@ impl Workspace {
             return;
           }
           window.close_dialog(cx);
-          workspace.update(cx, |this, cx| this.create_category(&name, None, window, cx));
+          workspace.update(cx, |this, cx| this.create_category(&name, window, cx));
         }));
       dialog.title(tr(l, "newCategory")).child(v_flex().gap_2().child(Input::new(&input))).footer(footer)
     });

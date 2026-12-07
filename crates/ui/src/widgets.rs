@@ -2,21 +2,14 @@
 
 use std::path::PathBuf;
 
-use crate::{
-  i18n::tr,
-  theme::{avatar_color, colors, Colors, FONT_SIZE, FONT_SIZE_SM},
-};
-use appforge_compliance::Severity;
-use appforge_storage::Language;
+use crate::theme::{avatar_color, colors, Colors, FONT_SIZE, FONT_SIZE_SM};
 use gpui_kit::{
   component::{
-    button::{Button, ButtonVariants as _},
     h_flex,
     input::{Input, InputState, Textarea, TextareaState},
     label::Label,
-    separator::Separator,
     tooltip::Tooltip,
-    v_flex, ActiveTheme, Disableable as _, Icon, IconName, Sizable as _,
+    v_flex, ActiveTheme, Icon, IconName,
   },
   prelude::FluentBuilder as _,
   *,
@@ -64,124 +57,14 @@ pub fn text_field(label: impl Into<FieldLabel>, input: &Entity<InputState>, limi
   labelled(input.entity_id(), label.into(), counter(length, limit, cx), Input::new(input), cx)
 }
 
-/// The web address to open for what was typed in a URL field: `https://` is assumed when there is no scheme, and only
-/// `http` and `https` addresses open. `None` for an empty or unusable value.
-fn openable_url(value: &str) -> Option<String> {
-  let value = value.trim();
-  if value.is_empty() || value.contains(char::is_whitespace) {
-    return None;
-  }
-  let lower = value.to_lowercase();
-  if lower.starts_with("http://") || lower.starts_with("https://") {
-    Some(value.to_owned())
-  } else if value.contains("://") || !value.contains('.') {
-    None
-  } else {
-    Some(format!("https://{value}"))
-  }
-}
-
-/// A one-line field for a web address, with a button inside it that opens the address in the browser.
-pub fn url_field(id: &'static str, label: impl Into<FieldLabel>, input: &Entity<InputState>, language: Language, cx: &App) -> impl IntoElement {
-  let value = input.read(cx).value().to_string();
-  let url = openable_url(&value);
-  let length = value.chars().count();
-  let open =
-    Button::new(id).icon(Icon::new(IconName::ExternalLink)).ghost().xsmall().disabled(url.is_none()).tooltip(tr(language, "openInBrowser")).on_click(
-      move |_, _, cx| {
-        if let Some(url) = &url {
-          cx.open_url(url);
-        }
-      },
-    );
-  labelled(input.entity_id(), label.into(), counter(length, None, cx), Input::new(input).suffix(open), cx)
-}
-
 /// A multi-line field.
 pub fn area_field(label: impl Into<FieldLabel>, input: &Entity<TextareaState>, limit: Option<usize>, cx: &App) -> impl IntoElement {
   let length = input.read(cx).value().chars().count();
   labelled(input.entity_id(), label.into(), counter(length, limit, cx), Textarea::new(input), cx)
 }
 
-/// A listing input with its generation action inside the field.
-pub(crate) fn text_field_with_action(
-  label: impl Into<FieldLabel>,
-  input: &Entity<InputState>,
-  limit: usize,
-  action: impl IntoElement,
-  cx: &App,
-) -> impl IntoElement {
-  let length = input.read(cx).value().chars().count();
-  labelled(input.entity_id(), label.into(), counter(length, Some(limit), cx), Input::new(input).suffix(action), cx)
-}
-
-/// A textarea with its action beside the character counter above the field, so nothing sits over the text and the
-/// scrollbar stays at the far right edge of the field.
-pub(crate) fn area_field_with_action(
-  label: impl Into<FieldLabel>,
-  input: &Entity<TextareaState>,
-  limit: usize,
-  action: impl IntoElement,
-  cx: &App,
-) -> impl IntoElement {
-  let length = input.read(cx).value().chars().count();
-  let header = h_flex().gap_2().items_center().child(action).children(counter(length, Some(limit), cx));
-  labelled(input.entity_id(), label.into(), Some(header), Textarea::new(input), cx)
-}
-
 pub(crate) fn centered_with_width(child: impl IntoElement, width: impl Into<Length>) -> Div {
   h_flex().w_full().justify_center().child(div().w_full().min_w_0().max_w(width.into()).px_6().child(child))
-}
-
-/// Pages get a second column only when both columns have room beside the navigation.
-pub(crate) fn has_room_for_columns(window: &Window) -> bool {
-  window.viewport_size().width >= px(ACTIVITY_BAR_WIDTH + SIDEBAR_WIDTH) + window.rem_size() * 65.
-}
-
-pub(crate) fn page_columns(wide: bool, primary: impl IntoElement, secondary: impl IntoElement) -> Div {
-  page_columns_with_primary(wide, 0.56, primary, secondary)
-}
-
-pub(crate) fn page_columns_with_primary(wide: bool, primary_share: f32, primary: impl IntoElement, secondary: impl IntoElement) -> Div {
-  if wide {
-    h_flex()
-      .w_full()
-      .gap_6()
-      .items_start()
-      .child(div().flex_basis(relative(primary_share)).min_w_0().child(primary))
-      .child(div().flex_1().min_w_0().child(secondary))
-  } else {
-    v_flex().w_full().gap_6().child(primary).child(secondary)
-  }
-}
-
-/// A titled group of fields: a heading with a line under it, then the fields. No boxes, so pages stay calm.
-pub fn section(title: impl Into<SharedString>, body: impl IntoElement) -> Div {
-  v_flex()
-    .w_full()
-    .gap_3()
-    .child(div().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(title.into()))
-    .child(Separator::horizontal())
-    .child(div().w_full().pt_1().child(body))
-}
-
-/// A section of a long page as one calm card: a title in the interface font, then the body. Text sizes and colors come from the theme.
-pub fn page_section(title: impl Into<SharedString>, body: impl IntoElement, c: &Colors) -> Div {
-  v_flex()
-    .w_full()
-    .gap_4()
-    .p_5()
-    .rounded_lg()
-    .border_1()
-    .border_color(c.border)
-    .child(div().text_size(FONT_SIZE).font_weight(FontWeight::SEMIBOLD).child(title.into()))
-    .child(div().w_full().child(body))
-}
-
-/// A plain text link that opens a page in the browser, as App Store Connect shows its links.
-pub fn text_link(id: &'static str, label: impl Into<SharedString>, url: impl Into<String>, c: &Colors) -> Stateful<Div> {
-  let url = url.into();
-  div().id(id).cursor_pointer().text_color(c.accent).child(label.into()).on_click(move |_, _, cx| cx.open_url(&url))
 }
 
 /// A bordered group: a title with an optional hint on the left and an optional action on the right, then the body.
@@ -210,11 +93,6 @@ pub fn card(title: impl Into<SharedString>, hint: Option<SharedString>, action: 
         .children(action),
     )
     .child(body)
-}
-
-/// Two fields side by side.
-pub fn pair(first: impl IntoElement, second: impl IntoElement) -> Div {
-  h_flex().w_full().gap_4().items_start().child(div().flex_1().min_w_0().child(first)).child(div().flex_1().min_w_0().child(second))
 }
 
 /// A settings row: the name and what it does on the left, the control on the right, a line under it.
@@ -308,47 +186,4 @@ pub fn list_row(id: impl Into<ElementId>, selected: bool, cx: &App) -> Stateful<
     .text_size(FONT_SIZE)
     .when(selected, |row| row.bg(c.selected))
     .when(!selected, |row| row.hover(move |row| row.bg(c.hover)))
-}
-
-/// "PREPARE_FOR_SUBMISSION" as "Prepare for submission".
-pub(crate) fn state_label(state: &str) -> String {
-  let lower = state.replace('_', " ").to_lowercase();
-  let mut characters = lower.chars();
-  characters.next().map(|first| first.to_uppercase().collect::<String>() + characters.as_str()).unwrap_or_default()
-}
-
-/// Where the version stands at Apple: a dot in the color of the state, then its name.
-/// The color of where a version stands at Apple.
-pub fn state_color(state: &str, c: &Colors) -> Hsla {
-  match state {
-    "READY_FOR_SALE" | "READY_FOR_DISTRIBUTION" | "ACCEPTED" | "PENDING_DEVELOPER_RELEASE" => c.success,
-    "REJECTED" | "METADATA_REJECTED" | "DEVELOPER_REJECTED" | "INVALID_BINARY" => c.danger,
-    "PREPARE_FOR_SUBMISSION" => c.warning,
-    _ => c.info,
-  }
-}
-
-pub fn state_badge(state: &str, c: &Colors) -> Div {
-  let color = state_color(state, c);
-  h_flex().gap_1p5().items_center().child(div().size_2().rounded_full().bg(color)).child(div().text_color(c.text).child(state_label(state)))
-}
-
-/// How serious a finding is: the name in the color of its severity on a light tint of it. The Kit's tags are hard to read
-/// in the dark theme, where their text and fill are nearly the same color.
-pub fn severity_badge(severity: Severity, language: Language, cx: &App) -> Div {
-  let c = colors(cx);
-  let color = match severity {
-    Severity::Critical => c.danger,
-    Severity::Warning => c.warning,
-    Severity::Info => c.info,
-  };
-  div()
-    .px_1p5()
-    .py_0p5()
-    .rounded_md()
-    .bg(color.opacity(0.16))
-    .text_color(color)
-    .text_size(FONT_SIZE_SM)
-    .font_weight(FontWeight::SEMIBOLD)
-    .child(tr(language, severity.label()))
 }

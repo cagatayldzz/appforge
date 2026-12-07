@@ -1,9 +1,7 @@
-//! `settings.json`: language, account ids, AI choices, privacy answers, code folders, window.
+//! `settings.json`: language, account ids, categories with their store listings, window.
 
-use appforge_ai::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
-  collections::BTreeMap,
   fs, io,
   path::{Path, PathBuf},
 };
@@ -21,69 +19,25 @@ pub struct GoogleAccount {
   pub client_email: String,
 }
 
-/// A group of one product's apps: the name the user gave it, its App Store Connect app and its Android package.
+/// What one store shows about an app: the fields both App Store Connect and Google Play require.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct StoreListing {
+  pub name: String,
+  pub short_description: String,
+  pub description: String,
+  /// The header image file the user chose (the feature graphic on Google Play).
+  pub header_image: Option<PathBuf>,
+}
+
+/// A group of one product's apps: the name the user gave it and its listing in each store.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Category {
   pub id: String,
   pub name: String,
-  /// The App Store Connect app id of the iOS app, once it is chosen.
-  pub ios_app_id: Option<String>,
-  /// The package name of the Android app, for example `com.example.app`; empty until it is entered.
-  pub android_package: String,
-}
-
-/// Which AI provider analyses an app, and the model each provider uses. API keys live in the Keychain.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(default)]
-pub struct AiSettings {
-  pub provider: Provider,
-  pub openai_model: String,
-  pub anthropic_model: String,
-}
-
-impl Default for AiSettings {
-  fn default() -> Self {
-    Self {
-      provider: Provider::Anthropic,
-      openai_model: Provider::OpenAi.default_model().to_owned(),
-      anthropic_model: Provider::Anthropic.default_model().to_owned(),
-    }
-  }
-}
-
-impl AiSettings {
-  /// The model to use. A model that Settings no longer offers (an older, dearer choice) is replaced by the default.
-  pub fn model(&self, provider: Provider) -> &str {
-    let chosen = match provider {
-      Provider::OpenAi => &self.openai_model,
-      Provider::Anthropic => &self.anthropic_model,
-    };
-    if provider.model_info(chosen).is_some() {
-      chosen
-    } else {
-      provider.default_model()
-    }
-  }
-}
-
-/// What App Store Connect's API cannot tell us about an app: the answers behind its App Privacy
-/// declaration and its review setup. The user fills these in; the analysis uses them.
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(default)]
-pub struct PrivacyDeclaration {
-  /// The user confirmed that App Privacy is answered in App Store Connect.
-  pub confirmed_in_app_store_connect: bool,
-  pub collects_data: bool,
-  pub uses_tracking: bool,
-  pub shows_tracking_prompt: bool,
-  pub has_accounts: bool,
-  pub account_deletion_in_app: bool,
-  pub requires_login_to_review: bool,
-  /// Third-party SDKs, comma separated (for example "Firebase, AdMob").
-  pub third_party_sdks: String,
-  /// Data types the app collects, free text (for example "email, purchases, crash logs").
-  pub data_types: String,
+  pub ios: StoreListing,
+  pub android: StoreListing,
 }
 
 /// The language of the AppForge interface.
@@ -137,11 +91,6 @@ pub struct Settings {
   pub google: Option<GoogleAccount>,
   /// The categories in the left column, in the order the user made them.
   pub categories: Vec<Category>,
-  pub ai: AiSettings,
-  /// Privacy answers per App Store Connect app id.
-  pub privacy: BTreeMap<String, PrivacyDeclaration>,
-  /// The folder that holds each app's source code, by App Store Connect app id.
-  pub code_folders: BTreeMap<String, PathBuf>,
   /// The window as it was left, so the next launch opens the same way.
   pub window: Option<WindowState>,
 }

@@ -16,13 +16,9 @@ doctest = false
 
 [dependencies]
 async-channel = "2.5"
-appforge-ai.workspace = true
 appforge-appstore.workspace = true
-appforge-compliance.workspace = true
-appforge-project.workspace = true
 appforge-storage.workspace = true
 appforge-updater.workspace = true
-chrono.workspace = true
 gpui-kit.workspace = true
 gpui-kit-assets.workspace = true
 serde.workspace = true

@@ -60,7 +60,7 @@ fn used_texts() -> Vec<String> {
 fn every_text_used_in_the_interface_has_a_turkish_translation() {
   let known: HashSet<&str> = entries(Language::Turkish).iter().map(|(key, _)| *key).collect();
   let used = used_texts();
-  assert!(used.len() > 100, "the scanner found only {} texts", used.len());
+  assert!(used.len() > 40, "the scanner found only {} texts", used.len());
   let missing: Vec<String> = used.into_iter().filter(|text| !known.contains(text.as_str())).collect();
   assert!(missing.is_empty(), "missing Turkish translations: {missing:#?}");
 }
@@ -96,17 +96,9 @@ fn keys_give_the_text_of_the_language_and_unknown_text_is_shown_as_it_is() {
 }
 
 #[test]
-fn english_text_from_the_compliance_crate_is_translated_by_its_wording() {
-  use appforge_compliance::{Category, Severity};
-  assert_eq!(tr(Language::Turkish, Severity::Critical.label()), "Kritik");
-  assert_eq!(tr(Language::English, Severity::Critical.label()), "Critical");
-  assert_eq!(tr(Language::Turkish, Category::AppPrivacy.label()), "Uygulama Gizliliği");
-}
-
-#[test]
 fn placeholders_are_filled_in_order() {
-  assert_eq!(trf(Language::English, "openPage", &["Analysis"]), "Open Analysis");
-  assert_eq!(trf(Language::Turkish, "criticalSummary", &["1", "2 uyarı", "3 ipucu"]), "1 kritik · 2 uyarı · 3 ipucu");
+  assert_eq!(trf(Language::English, "categoriesCount", &["3"]), "3 categories");
+  assert_eq!(trf(Language::Turkish, "deleteCategoryNamed", &["Hexumi"]), "Hexumi silinsin mi?");
 }
 
 #[test]

@@ -111,7 +111,7 @@ impl Workspace {
   }
 
   fn restart_to_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    if self.updates.task.is_some() || self.saving || self.store_write_busy {
+    if self.updates.task.is_some() {
       return;
     }
     let Some(mut staged) = self.updates.staged.take() else { return };
@@ -163,7 +163,7 @@ impl Workspace {
         .icon(Icon::new(IconName::RefreshCw))
         .label(tr(l, "restartToUpdate"))
         .primary()
-        .disabled(busy || self.saving || self.store_write_busy)
+        .disabled(busy)
         .on_click(cx.listener(|this, _, window, cx| this.restart_to_update(window, cx)))
     } else if self.updates.release.is_some() {
       Button::new("download-app-update")

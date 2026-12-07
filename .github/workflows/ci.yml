@@ -25,7 +25,7 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-  # The ai, appstore, compliance and storage crates are plain Rust and build on Linux without waiting for a macOS runner.
+  # The appstore and storage crates are plain Rust and build on Linux without waiting for a macOS runner.
   # The GPUI crates are checked by the release workflow.
   core:
     runs-on: ubuntu-24.04
@@ -38,6 +38,6 @@ jobs:
           shared-key: core
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Lint
-        run: cargo clippy --locked -p appforge-ai -p appforge-appstore -p appforge-compliance -p appforge-project -p appforge-storage --all-targets -- -D warnings
+        run: cargo clippy --locked -p appforge-appstore -p appforge-storage --all-targets -- -D warnings
       - name: Test
-        run: cargo test --locked -p appforge-ai -p appforge-appstore -p appforge-compliance -p appforge-project -p appforge-storage
+        run: cargo test --locked -p appforge-appstore -p appforge-storage

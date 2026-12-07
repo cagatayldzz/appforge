@@ -1,46 +1,8 @@
-//! Startup (the Keychain) and connecting to and disconnecting from App Store Connect.
+//! Connecting to and disconnecting from App Store Connect: the key file, the IDs and the check that Apple accepts them.
 
 use super::*;
 
 impl Workspace {
-  pub(super) fn restore(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-    let secrets = self.secrets.clone();
-    let signed_in_before = self.settings.apple.is_some();
-    self.tasks.restore = Some(cx.spawn_in(window, async move |this, cx| {
-      let loaded = cx
-        .background_spawn(async move {
-          let key = if signed_in_before { secrets.get(SecretKey::ApplePrivateKey) } else { Ok(None) };
-          let keys: Vec<(Provider, bool)> =
-            Provider::ALL.iter().map(|provider| (*provider, matches!(secrets.get(SecretKey::ApiKey(*provider)), Ok(Some(_))))).collect();
-          (key, keys)
-        })
-        .await;
-      this.update_in(cx, |this, window, cx| this.finish_restore(loaded.0.map_err(|error| error.to_string()), loaded.1, window, cx)).ok();
-    }));
-    self.refresh_playbook_if_stale(window, cx);
-    self.refresh_guidelines(false, window, cx);
-  }
-
-  pub(super) fn finish_restore(
-    &mut self,
-    key: Result<Option<String>, String>,
-    keys: Vec<(Provider, bool)>,
-    window: &mut Window,
-    cx: &mut Context<Self>,
-  ) {
-    self.starting = false;
-    self.has_key = keys.into_iter().collect();
-    match (key, self.settings.apple.clone()) {
-      (Ok(Some(pem)), Some(account)) => {
-        self.client = Some(Arc::new(Client::new(Credentials { issuer_id: account.issuer_id, key_id: account.key_id, private_key: pem })));
-        self.load_apps(window, cx);
-      }
-      (Err(error), _) => Self::error(window, cx, trf(self.settings.language, "couldNotReadTheApp", &[&error])),
-      _ => {}
-    }
-    cx.notify();
-  }
-
   pub fn choose_key_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let receiver = cx.prompt_for_paths(PathPromptOptions {
       files: true,
@@ -57,7 +19,7 @@ impl Workspace {
     }));
   }
 
-  pub(super) fn key_file_chosen(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+  fn key_file_chosen(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
     let file_name = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
     let pem = match std::fs::read_to_string(&path) {
       Ok(pem) => pem,
@@ -84,6 +46,7 @@ impl Workspace {
     cx.notify();
   }
 
+  /// Checks the key with Apple and, when it is accepted, keeps the IDs in the settings and the private key in the Keychain.
   pub fn sign_in(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     if self.login.busy || self.settings_locked {
       return;
@@ -110,17 +73,12 @@ impl Workspace {
     self.login.busy = true;
     self.login.error = None;
     self.tasks.sign_in = Some(cx.spawn_in(window, async move |this, cx| {
-      let result = cx
-        .background_spawn(async move {
-          let client = Client::new(credentials);
-          client.verify().map(|()| client)
-        })
-        .await;
+      let result = cx.background_spawn(async move { Client::new(credentials).verify() }).await;
       this
         .update_in(cx, |this, window, cx| {
           this.login.busy = false;
           match result {
-            Ok(client) => this.signed_in(AppleAccount { issuer_id, key_id }, pem, client, window, cx),
+            Ok(()) => this.signed_in(AppleAccount { issuer_id, key_id }, pem, window, cx),
             Err(error) => {
               this.login.error = Some(error.to_string().into());
               Self::error(window, cx, error.to_string());
@@ -133,7 +91,7 @@ impl Workspace {
     cx.notify();
   }
 
-  pub(super) fn signed_in(&mut self, account: AppleAccount, pem: String, client: Client, window: &mut Window, cx: &mut Context<Self>) {
+  fn signed_in(&mut self, account: AppleAccount, pem: String, window: &mut Window, cx: &mut Context<Self>) {
     self.settings.apple = Some(account);
     self.save_settings(window, cx);
     let l = self.settings.language;
@@ -144,9 +102,7 @@ impl Workspace {
         this.update_in(cx, |_, window, cx| Self::error(window, cx, trf(l, "signedInButThe", &[&error.to_string()]))).ok();
       }
     }));
-    self.client = Some(Arc::new(client));
     self.login.key = None;
-    self.load_apps(window, cx);
   }
 
   pub fn sign_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -157,56 +113,8 @@ impl Workspace {
         this.update_in(cx, |_, window, cx| Self::error(window, cx, trf(l, "theKeyCouldNot", &[&error.to_string()]))).ok();
       }
     }));
-    self.clear_apple_session(window, cx);
-  }
-
-  pub(crate) fn require_apple_sign_in<T>(
-    &mut self,
-    result: &Result<T, appforge_appstore::Error>,
-    window: &mut Window,
-    cx: &mut Context<Self>,
-  ) -> bool {
-    if !matches!(result, Err(appforge_appstore::Error::Api { status: 401, .. })) {
-      return false;
-    }
-    if self.client.is_some() {
-      let account = self.settings.apple.clone();
-      window.close_dialog(cx);
-      self.clear_apple_session(window, cx);
-      if let Some(account) = account {
-        set_input(&self.login.issuer, &account.issuer_id, window, cx);
-        set_input(&self.login.key_id, &account.key_id, window, cx);
-      }
-      self.show_settings = true;
-      self.settings_page = SettingsPage::Connections;
-      self.login.key = None;
-      self.login.error = Some(tr(self.settings.language, "appStoreConnectRejected"));
-      cx.notify();
-    }
-    true
-  }
-
-  pub(super) fn clear_apple_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     self.settings.apple = None;
     self.save_settings(window, cx);
-    self.client = None;
-    self.reset_ai_analysis(window, cx);
-    self.tasks.save = None;
-    self.tasks.form_history = None;
-    self.tasks.store_write = None;
-    self.saving = false;
-    self.store_write_busy = false;
-    self.apps = Load::Idle;
-    self.icons.clear();
-    self.tasks.icons = None;
-    self.versions.clear();
-    self.tasks.versions = None;
-    self.selected = None;
-    self.app_data.clear();
-    self.tasks.draft = None;
-    self.drafting = None;
-    self.report = None;
-    self.tasks.apps = None;
     cx.notify();
   }
 }

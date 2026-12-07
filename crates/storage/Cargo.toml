@@ -15,8 +15,6 @@ workspace = true
 doctest = false
 
 [dependencies]
-appforge-ai.workspace = true
-git2.workspace = true
 keyring.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,6 +1,5 @@
 //! The Keychain (`Keychain`) and an in-memory store for tests.
 
-use appforge_ai::Provider;
 use std::{collections::HashMap, fmt, sync::Mutex};
 
 const SERVICE: &str = "AppForge";
@@ -12,8 +11,6 @@ pub enum SecretKey {
   ApplePrivateKey,
   /// The contents of the Google Play service account JSON key.
   GoogleServiceAccount,
-  ApiKey(Provider),
-  HistoryPassword(git2::Oid, bool),
 }
 
 impl SecretKey {
@@ -21,9 +18,6 @@ impl SecretKey {
     match self {
       Self::ApplePrivateKey => "apple-private-key".into(),
       Self::GoogleServiceAccount => "google-service-account".into(),
-      Self::ApiKey(Provider::OpenAi) => "openai-api-key".into(),
-      Self::ApiKey(Provider::Anthropic) => "anthropic-api-key".into(),
-      Self::HistoryPassword(id, before) => format!("history-password-{id}-{before}"),
     }
   }
 }
