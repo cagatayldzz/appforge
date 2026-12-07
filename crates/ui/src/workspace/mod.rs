@@ -82,6 +82,7 @@ pub(crate) struct Tasks {
   pub(crate) key_file: Option<Task<()>>,
   pub(crate) google_file: Option<Task<()>>,
   pub(crate) header_file: Option<Task<()>>,
+  pub(crate) folder_file: Option<Task<()>>,
   pub(crate) secrets: Option<Task<()>>,
   pub(crate) window: Option<Task<()>>,
 }
@@ -100,6 +101,8 @@ pub struct Workspace {
   /// The edit page of the open category shows instead of a platform.
   pub editing_category: bool,
   pub category_name: Entity<InputState>,
+  /// The iOS / Android menu of the sidebar.
+  pub platform_select: Entity<SelectState<Vec<SharedString>>>,
   pub listing: ListingForm,
   pub show_settings: bool,
   pub settings_page: SettingsPage,
@@ -151,6 +154,21 @@ impl Workspace {
         this.set_language(*language, window, cx);
       }
     });
+    let platform_select = cx.new(|cx| {
+      SelectState::new(
+        vec![SharedString::new_static(Platform::Ios.label()), SharedString::new_static(Platform::Android.label())],
+        Some(IndexPath::new(0)),
+        window,
+        cx,
+      )
+    });
+    let platform_subscription = cx.subscribe_in(&platform_select, window, |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
+      let SelectEvent::Confirm(Some(label)) = event else { return };
+      let platform = if label.as_ref() == Platform::Android.label() { Platform::Android } else { Platform::Ios };
+      if this.platform != platform || this.editing_category {
+        this.set_platform(platform, window, cx);
+      }
+    });
     let secrets = secret_store(&data_dir);
     let mut this = Self {
       data_dir,
@@ -162,6 +180,7 @@ impl Workspace {
       platform: Platform::default(),
       editing_category: false,
       category_name: cx.new(|cx| InputState::new(window, cx)),
+      platform_select,
       listing,
       show_settings: false,
       settings_page: SettingsPage::General,
@@ -178,6 +197,7 @@ impl Workspace {
             async {}
           }),
         ])
+        .chain(std::iter::once(platform_subscription))
         .chain(listing_subscriptions)
         .chain(std::iter::once(description_subscription))
         .collect(),

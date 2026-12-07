@@ -58,7 +58,15 @@ fn categories_keep_one_listing_per_store() {
   let android = StoreListing { header_image: Some("/images/header.png".into()), ..ios.clone() };
   let settings = Settings {
     language: Language::Turkish,
-    categories: vec![Category { id: "c1".into(), name: "Hexumi".into(), ios, android }],
+    categories: vec![Category {
+      id: "c1".into(),
+      name: "Hexumi".into(),
+      ios,
+      android,
+      ios_folder: Some("/code/hexumi-ios".into()),
+      android_folder: None,
+      setup_done: true,
+    }],
     ..Default::default()
   };
   settings.save(&path).unwrap();

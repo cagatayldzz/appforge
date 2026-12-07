@@ -35,7 +35,6 @@
   "whatsNewIn": "What’s new in {}",
   "viewOnGithub": "View on GitHub",
   "versionNumber": "Version {}",
-  "dataFolder": "Data folder",
   "appUpdates": "App updates",
   "updatesReleaseOnly": "Updates are available in signed release builds.",
   "updatesIdle": "Check GitHub for a newer version of AppForge.",
@@ -50,8 +49,6 @@
   "downloadUpdate": "Download update",
   "restartToUpdate": "Restart to update",
   "checkUpdatesOnLaunch": "Check for updates on launch",
-  "settingsAndNotesAre": "Settings and notes are stored in the data folder. API keys are in the Keychain, never in a file.",
-  "showDataFolder": "Show data folder",
   "signedInButThe": "Signed in, but the key could not be saved in the Keychain: {}",
   "theKeyCouldNot": "The key could not be removed from the Keychain: {}",
   "couldNotSaveSettings": "Could not save settings: {}",
@@ -97,5 +94,11 @@
   "noImageChosen": "No image chosen.",
   "chooseImage": "Choose image",
   "chooseAnotherImage": "Choose another image",
-  "listingSaved": "Listing saved."
+  "listingSaved": "Listing saved.",
+  "iosFolder": "iOS project folder",
+  "androidFolder": "Android project folder",
+  "noFolderChosen": "No folder chosen.",
+  "chooseFolder": "Choose folder",
+  "chooseAnotherFolder": "Choose another folder",
+  "complete": "Complete"
 }

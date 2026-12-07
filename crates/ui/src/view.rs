@@ -15,7 +15,7 @@ impl Render for Workspace {
     let theme = cx.theme().clone();
     let c = colors(cx);
     // Settings and a category have the sidebar next to them; the home page takes the whole width.
-    let sidebar = (self.show_settings || self.selected_category.is_some()).then(|| self.render_sidebar(cx));
+    let sidebar = (self.show_settings || (self.selected_category.is_some() && !self.needs_setup())).then(|| self.render_sidebar(cx));
     let main = v_flex().flex_1().h_full().min_w_0().min_h_0().overflow_hidden().child(self.render_main(window, cx));
     let body = h_flex().flex_1().min_h_0().child(self.render_rail(cx)).children(sidebar).child(main);
     v_flex()

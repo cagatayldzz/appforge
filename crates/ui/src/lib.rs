@@ -38,11 +38,20 @@ pub fn install_fonts(cx: &mut App) {
   }
 }
 
+/// The paths of the Apple and Android logos, for `Icon::empty().path(..)`.
+pub(crate) const APPLE_ICON: &str = "icons/apple.svg";
+pub(crate) const ANDROID_ICON: &str = "icons/android.svg";
+
 pub struct Assets;
 
 impl AssetSource for Assets {
   fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-    gpui_kit_assets::AllAssets.load(path)
+    // The store logos are not in the Kit's icon set.
+    match path {
+      APPLE_ICON => Ok(Some(Cow::Borrowed(include_bytes!("../assets/icons/apple.svg")))),
+      ANDROID_ICON => Ok(Some(Cow::Borrowed(include_bytes!("../assets/icons/android.svg")))),
+      _ => gpui_kit_assets::AllAssets.load(path),
+    }
   }
 
   fn list(&self, path: &str) -> Result<Vec<SharedString>> {

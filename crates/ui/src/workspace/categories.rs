@@ -18,6 +18,23 @@ pub enum Platform {
   Android,
 }
 
+impl Platform {
+  /// The name in the platform menu. Both stores' names are the same in every language.
+  pub const fn label(self) -> &'static str {
+    match self {
+      Platform::Ios => "iOS",
+      Platform::Android => "Android",
+    }
+  }
+
+  fn index(self) -> usize {
+    match self {
+      Platform::Ios => 0,
+      Platform::Android => 1,
+    }
+  }
+}
+
 impl Workspace {
   /// The open category.
   pub(crate) fn category(&self) -> Option<&Category> {
@@ -34,6 +51,16 @@ impl Workspace {
     })
   }
 
+  /// Makes the platform menu show the platform that is open.
+  fn sync_platform_select(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let index = self.platform.index();
+    self.platform_select.update(cx, |select, cx| {
+      if select.selected_index(cx).map(|selected| selected.row) != Some(index) {
+        select.set_selected_index(Some(IndexPath::new(index)), window, cx);
+      }
+    });
+  }
+
   /// Puts the saved listing of the open category and platform into the fields.
   pub(crate) fn fill_listing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let Some(listing) = self.current_listing().cloned() else { return };
@@ -48,6 +75,7 @@ impl Workspace {
     self.editing_category = false;
     self.platform = Platform::Ios;
     self.selected_category = Some(id);
+    self.sync_platform_select(window, cx);
     self.fill_listing(window, cx);
     cx.notify();
   }
@@ -62,6 +90,7 @@ impl Workspace {
   pub(crate) fn set_platform(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
     self.platform = platform;
     self.editing_category = false;
+    self.sync_platform_select(window, cx);
     self.fill_listing(window, cx);
     cx.notify();
   }
@@ -145,6 +174,50 @@ impl Workspace {
 
   pub(crate) fn clear_header_image(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     self.update_listing(window, cx, |listing| listing.header_image = None);
+  }
+
+  /// Asks for the project folder of one platform of the open category.
+  pub(crate) fn choose_folder(&mut self, platform: Platform, window: &mut Window, cx: &mut Context<Self>) {
+    let receiver = cx.prompt_for_paths(PathPromptOptions {
+      files: false,
+      directories: true,
+      multiple: false,
+      prompt: Some(tr(self.settings.language, "chooseFolder")),
+    });
+    self.tasks.folder_file = Some(cx.spawn_in(window, async move |this, cx| {
+      if let Ok(Ok(Some(paths))) = receiver.await {
+        if let Some(path) = paths.into_iter().next() {
+          this.update_in(cx, |this, window, cx| this.set_folder(platform, Some(path), window, cx)).ok();
+        }
+      }
+    }));
+  }
+
+  pub(crate) fn set_folder(&mut self, platform: Platform, folder: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(id) = self.selected_category.clone() else { return };
+    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
+      match platform {
+        Platform::Ios => category.ios_folder = folder,
+        Platform::Android => category.android_folder = folder,
+      }
+    }
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
+  /// Finishes the setup of a new category: its listing screen shows from now on.
+  pub(crate) fn complete_setup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(id) = self.selected_category.clone() else { return };
+    if let Some(category) = self.settings.categories.iter_mut().find(|category| category.id == id) {
+      category.setup_done = true;
+    }
+    self.save_settings(window, cx);
+    cx.notify();
+  }
+
+  /// A new category has not been set up yet: its folders are asked for before the listing shows.
+  pub(crate) fn needs_setup(&self) -> bool {
+    self.category().is_some_and(|category| !category.setup_done)
   }
 
   fn delete_category(&mut self, window: &mut Window, cx: &mut Context<Self>) {

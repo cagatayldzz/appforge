@@ -16,7 +16,7 @@ use gpui_kit::{
 };
 
 /// Width of the app list on the left.
-pub const SIDEBAR_WIDTH: f32 = 280.;
+pub const SIDEBAR_WIDTH: f32 = 240.;
 /// Width of the activity bar, the strip of icon buttons on the far left.
 pub const ACTIVITY_BAR_WIDTH: f32 = 56.;
 

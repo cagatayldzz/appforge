@@ -35,7 +35,6 @@
   "whatsNewIn": "{} sürümündeki yenilikler",
   "viewOnGithub": "GitHub’da gör",
   "versionNumber": "Sürüm {}",
-  "dataFolder": "Veri klasörü",
   "appUpdates": "Uygulama güncellemeleri",
   "updatesReleaseOnly": "Güncellemeler imzalı yayın sürümlerinde kullanılabilir.",
   "updatesIdle": "AppForge’un yeni sürümünü GitHub’da denetle.",
@@ -50,8 +49,6 @@
   "downloadUpdate": "Güncellemeyi indir",
   "restartToUpdate": "Güncellemek için yeniden başlat",
   "checkUpdatesOnLaunch": "Açılışta güncellemeleri denetle",
-  "settingsAndNotesAre": "Ayarlar ve notlar veri klasöründe saklanır. API anahtarları Anahtar Zinciri'ndedir, hiçbir dosyada değil.",
-  "showDataFolder": "Veri klasörünü göster",
   "signedInButThe": "Giriş yapıldı ama anahtar Anahtar Zinciri'ne kaydedilemedi: {}",
   "theKeyCouldNot": "Anahtar Anahtar Zinciri'nden kaldırılamadı: {}",
   "couldNotSaveSettings": "Ayarlar kaydedilemedi: {}",
@@ -97,5 +94,11 @@
   "noImageChosen": "Görsel seçilmedi.",
   "chooseImage": "Görsel seç",
   "chooseAnotherImage": "Başka görsel seç",
-  "listingSaved": "Bilgiler kaydedildi."
+  "listingSaved": "Bilgiler kaydedildi.",
+  "iosFolder": "iOS proje klasörü",
+  "androidFolder": "Android proje klasörü",
+  "noFolderChosen": "Klasör seçilmedi.",
+  "chooseFolder": "Klasör seç",
+  "chooseAnotherFolder": "Başka klasör seç",
+  "complete": "Tamamla"
 }

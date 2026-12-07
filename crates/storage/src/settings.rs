@@ -30,7 +30,7 @@ pub struct StoreListing {
   pub header_image: Option<PathBuf>,
 }
 
-/// A group of one product's apps: the name the user gave it and its listing in each store.
+/// A group of one product's apps: the name the user gave it, its listing in each store and the project folder of each app.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Category {
@@ -38,6 +38,11 @@ pub struct Category {
   pub name: String,
   pub ios: StoreListing,
   pub android: StoreListing,
+  /// The project folder of each app; a platform with a folder is active.
+  pub ios_folder: Option<PathBuf>,
+  pub android_folder: Option<PathBuf>,
+  /// The setup screen after creating the category was completed.
+  pub setup_done: bool,
 }
 
 /// The language of the AppForge interface.

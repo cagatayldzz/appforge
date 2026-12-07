@@ -44,8 +44,9 @@ For all crates in one list, run `scripts/code-map.sh`: every source file with it
 A title band (drag area, the rail color, 40 px, with the window buttons centered in it and no title text) sits above the content. There is no first-run wizard: the window opens on the home page.
 
 - The **activity bar** (56 px): the Home button, one avatar button per category (its first letter; a logo is chosen later), the Add category button, and Settings at the bottom.
-- The **home page**: a grid of category cards. A card opens the category.
-- A **category**: the sidebar (280 px) holds its name with an edit button and a row for iOS and one for Android; the main area shows the store listing of the platform that is chosen. The listing holds the fields both stores require, which are the app name (30 characters), a short description (30 on the App Store, where it is the subtitle; 80 on Google Play), the full description (4,000) and a header image (the feature graphic on Google Play). They are kept per platform in `settings.json`; nothing is sent to a store yet. The edit page renames or deletes the category.
+- The **home page**: a grid of category cards. A card shows the Apple and Android logos, each with a check when that platform is active (it has a project folder) and a cross when it is not. A card opens the category.
+- A new category first shows its **setup screen** (no sidebar): the project folder of iOS and of Android, and a Complete button. Complete opens the listing.
+- A **category**: the compact sidebar (240 px) holds its name with an edit button and a menu (`Select`) to choose iOS or Android; the main area shows the store listing of the platform that is chosen. The listing holds the fields both stores require, which are the app name (30 characters), a short description (30 on the App Store, where it is the subtitle; 80 on Google Play), the full description (4,000) and a header image (the feature graphic on Google Play). They are kept per platform in `settings.json`; nothing is sent to a store yet. The edit page renames the category, changes the folders or deletes it.
 - **Settings** has the sidebar (General, Connections, About). Connections holds the App Store Connect key for iOS (Issuer ID, Key ID, `.p8`) and the Google Play service account JSON for Android.
 
 ## Interface rules
@@ -65,7 +66,7 @@ The interface language (English or Türkçe) is `Settings.language`. Texts live 
 
 | Path | Holds |
 | --- | --- |
-| `settings.json` | Language, the categories (name and the store listing of each platform), Issuer ID and Key ID, the Google Play service account email, the window. A file that cannot be read is never overwritten. |
+| `settings.json` | Language, the categories (name, the store listing and the project folder of each platform, whether the setup was completed), Issuer ID and Key ID, the Google Play service account email, the window. A file that cannot be read is never overwritten. |
 | `dev-secrets.json` | Development builds only: the secrets, mode 0600. |
 
 Secrets (the `.p8` key and the Google Play service account JSON) are only in the macOS Keychain, service `AppForge`, in release builds. Development builds (`bun run dev`) keep them in `dev-secrets.json` (`FileSecrets`), because an ad-hoc signed build is new every time and the Keychain would ask for its password after each build. Connect again once in a development build.

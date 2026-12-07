@@ -6,7 +6,7 @@
 use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE, FONT_SIZE_SM},
-  widgets::{app_avatar, area_field, card, centered_with_width, list_row, required, text_field, ACTIVITY_BAR_WIDTH},
+  widgets::{app_avatar, area_field, card, centered_with_width, required, text_field, ACTIVITY_BAR_WIDTH},
   workspace::{Platform, Workspace},
 };
 use gpui_kit::{
@@ -15,6 +15,7 @@ use gpui_kit::{
     empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle},
     h_flex,
     scroll::ScrollableElement as _,
+    select::Select,
     v_flex, Icon, IconName, Selectable as _, Sizable as _,
   },
   *,
@@ -30,6 +31,16 @@ fn short_description_limit(platform: Platform) -> usize {
     Platform::Ios => 30,
     Platform::Android => 80,
   }
+}
+
+/// A store logo with a check when the platform is active (it has a project folder) and a cross when it is not.
+fn platform_status(platform: Platform, active: bool, c: &crate::theme::Colors) -> impl IntoElement {
+  let logo = Icon::empty().path(match platform {
+    Platform::Ios => crate::APPLE_ICON,
+    Platform::Android => crate::ANDROID_ICON,
+  });
+  let (mark, color) = if active { (IconName::Check, c.success) } else { (IconName::Close, c.text_secondary) };
+  h_flex().gap_1().items_center().text_color(c.text).child(logo.size_5()).child(div().text_color(color).child(Icon::new(mark).size_4()))
 }
 
 impl Workspace {
@@ -79,6 +90,11 @@ impl Workspace {
           .hover(move |card| card.bg(c.hover).border_color(c.control_border))
           .child(app_avatar(&category.id, &category.name, true, false, None, cx).size_10())
           .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(category.name.clone()))
+          .child(h_flex().gap_3().child(platform_status(Platform::Ios, category.ios_folder.is_some(), &c)).child(platform_status(
+            Platform::Android,
+            category.android_folder.is_some(),
+            &c,
+          )))
           .on_click(cx.listener(move |this, _, window, cx| this.select_category(id.clone(), window, cx)))
           .into_any_element()
       })
@@ -105,21 +121,22 @@ impl Workspace {
 
   /// What shows in the main area while a category is open: its listing, or its edit page.
   pub(crate) fn render_category_main(&mut self, cx: &mut Context<Self>) -> AnyElement {
-    if self.editing_category {
+    if self.needs_setup() {
+      self.render_setup(cx).into_any_element()
+    } else if self.editing_category {
       self.render_category_edit(cx).into_any_element()
     } else {
       self.render_listing(cx).into_any_element()
     }
   }
 
-  /// The sidebar of a category: its name with an edit button, then a row for each platform.
+  /// The sidebar of a category, kept compact: its name with an edit button, and a menu to choose the platform.
   pub(crate) fn category_sidebar_content(&mut self, cx: &mut Context<Self>) -> (AnyElement, Vec<AnyElement>) {
     let l = self.settings.language;
     let name = self.category().map(|category| category.name.clone()).unwrap_or_default();
-    let editing = self.editing_category;
     let header = h_flex()
-      .h_10()
-      .px_4()
+      .px_3()
+      .py_2()
       .gap_2()
       .flex_none()
       .items_center()
@@ -129,23 +146,13 @@ impl Workspace {
         Button::new("edit-category")
           .icon(Icon::new(IconName::Settings))
           .ghost()
-          .small()
-          .selected(editing)
+          .xsmall()
+          .selected(self.editing_category)
           .tooltip(tr(l, "editCategory"))
           .on_click(cx.listener(|this, _, window, cx| this.edit_category(window, cx))),
       )
       .into_any_element();
-    let rows = [(Platform::Ios, "ios"), (Platform::Android, "android")]
-      .into_iter()
-      .map(|(platform, label)| {
-        list_row(SharedString::from(format!("platform-{label}")), self.platform == platform && !editing, cx)
-          .py_2()
-          .child(tr(l, label))
-          .on_click(cx.listener(move |this, _, window, cx| this.set_platform(platform, window, cx)))
-          .into_any_element()
-      })
-      .collect();
-    (header, rows)
+    (header, vec![Select::new(&self.platform_select).small().into_any_element()])
   }
 
   /// The four fields both stores require, for the platform that shows.
@@ -218,5 +225,67 @@ impl Workspace {
         ),
     );
     v_flex().id("category-edit").flex_1().min_h_0().overflow_y_scrollbar().child(centered_with_width(body, rems(40.)))
+  }
+
+  /// A row per platform: its logo, the project folder chosen (or none) and the button to choose or clear it.
+  fn folder_rows(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    let l = self.settings.language;
+    let c = colors(cx);
+    let Some(category) = self.category().cloned() else { return div().into_any_element() };
+    let rows = [(Platform::Ios, category.ios_folder, "iosFolder"), (Platform::Android, category.android_folder, "androidFolder")].map(
+      |(platform, folder, label)| {
+        let logo = Icon::empty().path(match platform {
+          Platform::Ios => crate::APPLE_ICON,
+          Platform::Android => crate::ANDROID_ICON,
+        });
+        let description: SharedString = folder.as_ref().map_or_else(|| tr(l, "noFolderChosen"), |path| path.display().to_string().into());
+        let actions = h_flex()
+          .gap_2()
+          .child(
+            Button::new(SharedString::from(format!("choose-folder-{}", platform.label())))
+              .label(tr(l, if folder.is_some() { "chooseAnotherFolder" } else { "chooseFolder" }))
+              .outline()
+              .small()
+              .on_click(cx.listener(move |this, _, window, cx| this.choose_folder(platform, window, cx))),
+          )
+          .children(folder.is_some().then(|| {
+            Button::new(SharedString::from(format!("clear-folder-{}", platform.label())))
+              .icon(Icon::new(IconName::Close))
+              .ghost()
+              .small()
+              .tooltip(tr(l, "remove"))
+              .on_click(cx.listener(move |this, _, window, cx| this.set_folder(platform, None, window, cx)))
+          }));
+        h_flex()
+          .w_full()
+          .gap_3()
+          .py_3()
+          .items_center()
+          .justify_between()
+          .border_b_1()
+          .border_color(c.border)
+          .child(
+            v_flex()
+              .flex_1()
+              .min_w_0()
+              .gap_0p5()
+              .child(h_flex().gap_2().items_center().font_weight(FontWeight::MEDIUM).child(logo.size_4()).child(tr(l, label)))
+              .child(div().truncate().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(description)),
+          )
+          .child(actions)
+      },
+    );
+    v_flex().children(rows).into_any_element()
+  }
+
+  /// The screen of a new category: the project folder of each platform and the Complete button.
+  fn render_setup(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    let l = self.settings.language;
+    let name = self.category().map(|category| category.name.clone()).unwrap_or_default();
+    let body =
+      v_flex().py_6().gap_4().child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(name)).child(self.folder_rows(cx)).child(h_flex().child(
+        Button::new("complete-setup").label(tr(l, "complete")).primary().on_click(cx.listener(|this, _, window, cx| this.complete_setup(window, cx))),
+      ));
+    v_flex().id("category-setup").flex_1().min_h_0().overflow_y_scrollbar().child(centered_with_width(body, rems(40.)))
   }
 }
